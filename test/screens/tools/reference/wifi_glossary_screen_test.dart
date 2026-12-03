@@ -65,9 +65,9 @@ const String _fixture = '''
 GlossaryService _svc() => GlossaryService.fromJson(_fixture);
 
 Widget _harness(GlossaryService svc) => MaterialApp(
-      theme: AppTheme.dark(),
-      home: WifiGlossaryScreen(service: svc),
-    );
+  theme: AppTheme.dark(),
+  home: WifiGlossaryScreen(service: svc),
+);
 
 void main() {
   // Renamed 2026-09-28 (Keith: "rename to wireless glossary"). The id and the
@@ -88,8 +88,8 @@ void main() {
     });
 
     test('the old name still finds the tool in search', () {
-      bool finds(String q) => searchTools(q)
-          .any((ToolSearchHit h) => h.tool.id == 'wifi-glossary');
+      bool finds(String q) =>
+          searchTools(q).any((ToolSearchHit h) => h.tool.id == 'wifi-glossary');
       expect(finds('wi-fi glossary'), isTrue);
       expect(finds('wifi glossary'), isTrue);
       expect(finds('wireless glossary'), isTrue);
@@ -137,6 +137,25 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  // ADDED 3 DEC 2026: the main search opens a glossary hit here, already
+  // filtered to the term, so the reader lands on it rather than on the top.
+  testWidgets('an initialQuery opens the list already filtered', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: WifiGlossaryScreen(service: _svc(), initialQuery: 'OFDMA'),
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'OFDMA',
+    );
+    expect(find.text('SSID'), findsNothing);
+  });
+
   testWidgets('typing a query filters the list', (tester) async {
     await tester.pumpWidget(_harness(_svc()));
     await tester.pump();
@@ -173,24 +192,25 @@ void main() {
     expect(find.text('OFDMA'), findsNothing);
   });
 
-  testWidgets('defaults to English: shows English definition and no beta note', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_harness(_svc()));
-    await tester.pump();
+  testWidgets(
+    'defaults to English: shows English definition and no beta note',
+    (tester) async {
+      await tester.pumpWidget(_harness(_svc()));
+      await tester.pump();
 
-    // English definition renders by default.
-    expect(
-      find.text('The human-readable name of a Wi-Fi network.'),
-      findsOneWidget,
-    );
-    // The Spanish draft is NOT shown until the language switches.
-    expect(find.text('El nombre legible de una red Wi-Fi.'), findsNothing);
-    // No beta note while English is active.
-    expect(find.textContaining('Translations in beta'), findsNothing);
-    // The picker shows English as its current value.
-    expect(find.text('English'), findsWidgets);
-  });
+      // English definition renders by default.
+      expect(
+        find.text('The human-readable name of a Wi-Fi network.'),
+        findsOneWidget,
+      );
+      // The Spanish draft is NOT shown until the language switches.
+      expect(find.text('El nombre legible de una red Wi-Fi.'), findsNothing);
+      // No beta note while English is active.
+      expect(find.textContaining('Translations in beta'), findsNothing);
+      // The picker shows English as its current value.
+      expect(find.text('English'), findsWidgets);
+    },
+  );
 
   testWidgets(
     'switching to Spanish swaps definitions and reveals the beta draft note',
@@ -212,11 +232,11 @@ void main() {
       );
 
       // The honest draft-review flag is visible (heading + body).
+      expect(find.textContaining('Translations in beta'), findsOneWidget);
       expect(
-        find.textContaining('Translations in beta'),
+        find.textContaining('pending professional review'),
         findsOneWidget,
       );
-      expect(find.textContaining('pending professional review'), findsOneWidget);
 
       // The term itself stays English even in Spanish mode.
       expect(find.text('SSID'), findsOneWidget);

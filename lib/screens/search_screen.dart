@@ -13,23 +13,30 @@
 //   * success      → grouped results list
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../data/content_type.dart';
 import '../data/tool_search.dart';
 import '../favorites/my_tools_item.dart';
 import '../services/educational/educational_resources_service.dart';
+import '../services/glossary/glossary_service.dart';
 import '../theme/app_color_scheme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/centered_content.dart';
+import '../widgets/content_type_chip.dart';
 import '../widgets/tool_row.dart';
 import 'tools/educational/educational_resources_screen.dart';
+import 'tools/reference/wifi_glossary_screen.dart';
 
 /// Where an Educational Resources hit lives: its source tag, and its bucket in
 /// the "across M categories" count.
 const String kEducationalResourcesLabel = 'Educational Resources';
 
+/// The same for a Wireless Glossary hit.
+const String kWirelessGlossaryLabel = 'Wireless Glossary';
+
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.initialQuery});
+  const SearchScreen({super.key, this.initialQuery, this.glossary});
 
   /// Seeds the field, so a search that started somewhere else arrives here
   /// already run rather than asking the user to type it a second time.
@@ -41,6 +48,9 @@ class SearchScreen extends StatefulWidget {
   /// with an empty box would have made it a worse answer than no offer.
   final String? initialQuery;
 
+  /// Inject a pre-built glossary to bypass the asset load in widget tests.
+  final GlossaryService? glossary;
+
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -50,9 +60,19 @@ class _SearchScreenState extends State<SearchScreen> {
   final FocusNode _focusNode = FocusNode();
   String _query = '';
 
+  /// Wireless Glossary terms; empty until the asset loads, so a search typed
+  /// in the first moment simply shows no terms yet.
+  List<GlossaryTerm> _glossary = const <GlossaryTerm>[];
+
   @override
   void initState() {
     super.initState();
+    final GlossaryService? injected = widget.glossary;
+    if (injected != null) {
+      _glossary = injected.all;
+    } else {
+      _loadGlossary();
+    }
     final String seed = widget.initialQuery?.trim() ?? '';
     if (seed.isNotEmpty) {
       _controller.text = seed;
@@ -61,6 +81,17 @@ class _SearchScreenState extends State<SearchScreen> {
       // arrives here to refine the term is typing within the same second.
       _controller.selection = TextSelection.collapsed(offset: seed.length);
       _query = seed;
+    }
+  }
+
+  Future<void> _loadGlossary() async {
+    try {
+      final String raw = await rootBundle.loadString(kWifiGlossaryAsset);
+      final List<GlossaryTerm> terms = GlossaryService.fromJson(raw).all;
+      if (!mounted) return;
+      setState(() => _glossary = terms);
+    } on Object {
+      // Glossary unreadable: search still covers tools and resources.
     }
   }
 
@@ -78,6 +109,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final List<SearchHit> hits = searchAll(
       _query,
       resources: MyToolsResources.instance.all,
+      glossary: _glossary,
     );
 
     return Scaffold(
@@ -142,7 +174,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
     final int categories = <String>{
       for (final SearchHit h in hits)
-        h.tool?.categoryId ?? kEducationalResourcesLabel,
+        h.tool?.categoryId ??
+            (h.resource != null
+                ? kEducationalResourcesLabel
+                : kWirelessGlossaryLabel),
     }.length;
     return ListView(
       padding: EdgeInsets.fromLTRB(edge, 0, edge, edge + AppSpacing.sm),
@@ -183,6 +218,18 @@ class _SearchScreenState extends State<SearchScreen> {
         sourceLabel: kEducationalResourcesLabel,
       );
     }
+    final GlossaryTerm? term = hit.glossaryTerm;
+    if (term != null) {
+      return _GlossaryHitRow(
+        key: ValueKey<String>('search-glossary-${term.id}'),
+        term: term,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => WifiGlossaryScreen(initialQuery: term.term),
+          ),
+        ),
+      );
+    }
     return _toolRow(hit.tool!, query);
   }
 
@@ -209,6 +256,108 @@ class _SearchScreenState extends State<SearchScreen> {
       categorySourceLabel: hit.categoryTitle,
       matchNote: note,
       onTap: () => Navigator.of(context).pushNamed(hit.tool.routeName),
+    );
+  }
+}
+
+/// A Wireless Glossary term in the results: the term, its definition, and the
+/// source tag. Same register as the Educational Resources row (surface-1
+/// card, §8.3 lime focus ring, chevron). Taps open the glossary filtered to
+/// the term.
+class _GlossaryHitRow extends StatefulWidget {
+  const _GlossaryHitRow({required this.term, required this.onTap, super.key});
+
+  final GlossaryTerm term;
+  final VoidCallback onTap;
+
+  @override
+  State<_GlossaryHitRow> createState() => _GlossaryHitRowState();
+}
+
+class _GlossaryHitRowState extends State<_GlossaryHitRow> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColorScheme colors = context.colors;
+    final TextTheme text = Theme.of(context).textTheme;
+    final GlossaryTerm t = widget.term;
+    final String name = t.abbr == null ? t.term : '${t.term} (${t.abbr})';
+
+    final Border rowBorder = _focused
+        ? Border.all(
+            color: colors.isLight ? colors.textAccent : colors.primary,
+            width: colors.isLight ? 3 : 2,
+          )
+        : Border.all(
+            color: colors.borderStrong,
+            width: colors.isLight ? 1.5 : 1,
+          );
+
+    return Semantics(
+      container: true,
+      button: true,
+      excludeSemantics: true,
+      label: '$name. ${t.definition} $kWirelessGlossaryLabel.',
+      child: Material(
+        color: colors.surface1,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onFocusChange: (bool f) {
+            if (f != _focused) setState(() => _focused = f);
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              border: rowBorder,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.rowPadding,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        name,
+                        style: text.bodyLarge?.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        t.definition,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelMedium?.copyWith(
+                          color: colors.textTertiary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      const ContentTypeChip(label: kWirelessGlossaryLabel),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.xs),
+                  child: Icon(
+                    Icons.chevron_right,
+                    color: colors.textTertiary,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

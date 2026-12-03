@@ -14,6 +14,7 @@
 // → empty list.
 
 import '../services/educational/educational_resources_service.dart';
+import '../services/glossary/glossary_service.dart';
 import 'tool_catalog.dart';
 
 /// Which field a search hit matched on, best-tier-first. Used both for sort
@@ -107,40 +108,50 @@ List<ToolSearchHit> searchTools(String query, {String? categoryId}) {
 int distinctCategoryCount(List<ToolSearchHit> hits) =>
     hits.map((ToolSearchHit h) => h.categoryId).toSet().length;
 
-/// One row of the whole-app search: a tool or an Educational Resources entry.
-/// Exactly one of [tool] and [resource] is set.
+/// One row of the whole-app search: a tool, an Educational Resources entry,
+/// or a Wireless Glossary term. Exactly one of [tool], [resource] and
+/// [glossaryTerm] is set.
 class SearchHit {
   const SearchHit.tool(ToolSearchHit this.tool)
     : resource = null,
+      glossaryTerm = null,
       _titleHit = false;
 
   const SearchHit.resource(EducationalResource this.resource, this._titleHit)
-    : tool = null;
+    : tool = null,
+      glossaryTerm = null;
+
+  const SearchHit.glossary(GlossaryTerm this.glossaryTerm, this._titleHit)
+    : tool = null,
+      resource = null;
 
   final ToolSearchHit? tool;
   final EducationalResource? resource;
+  final GlossaryTerm? glossaryTerm;
   final bool _titleHit;
 
-  String get title => tool?.tool.title ?? resource!.title;
+  String get title => tool?.tool.title ?? resource?.title ?? glossaryTerm!.term;
 
   bool get titleMatch =>
       tool != null ? tool!.matchedOn == ToolMatchField.title : _titleHit;
 
-  // A resource that matched in its text ranks with a tool that matched in its
-  // description: both are "matches in content".
+  // A resource or term that matched in its text ranks with a tool that matched
+  // in its description: all are "matches in content".
   int get _tier => tool?.matchedOn.index ?? (_titleHit ? 0 : 1);
 }
 
-/// Searches every tool and every Educational Resources entry for [query], as
-/// one list. Title matches from either source come first, then content
-/// matches; alphabetical by title within each tier.
+/// Searches every tool, Educational Resources entry and Wireless Glossary term
+/// for [query], as one list. Title matches from any source come first, then
+/// content matches; alphabetical by title within each tier.
 ///
 /// ADDED 3 DEC 2026: a user searched "bufferbloat" and found 2 tools while
 /// three resources on it sat inside Educational Resources. Keith picked one
-/// mixed list, each row tagged with where it lives.
+/// mixed list, each row tagged with where it lives; glossary terms followed
+/// the same day (Keith: "Yes, add glossary").
 List<SearchHit> searchAll(
   String query, {
   required Iterable<EducationalResource> resources,
+  Iterable<GlossaryTerm> glossary = const <GlossaryTerm>[],
 }) {
   final String q = query.trim().toLowerCase();
   if (q.isEmpty) return const <SearchHit>[];
@@ -150,6 +161,9 @@ List<SearchHit> searchAll(
     for (final EducationalResource r in resources)
       if (resourceMatches(r, q))
         SearchHit.resource(r, r.title.toLowerCase().contains(q)),
+    for (final GlossaryTerm g in glossary)
+      if (glossaryTermMatches(g, q))
+        SearchHit.glossary(g, glossaryNameMatches(g, q)),
   ];
   hits.sort((SearchHit a, SearchHit b) {
     final int byTier = a._tier.compareTo(b._tier);

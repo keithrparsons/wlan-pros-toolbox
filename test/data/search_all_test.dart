@@ -10,13 +10,46 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/data/tool_search.dart';
 import 'package:wlan_pros_toolbox/services/educational/educational_resources_service.dart';
+import 'package:wlan_pros_toolbox/services/glossary/glossary_service.dart';
 
 List<EducationalResource> _shippedResources() =>
     EducationalResourcesService.fromJson(
       File('assets/data/educational_resources.json').readAsStringSync(),
     ).all;
 
+List<GlossaryTerm> _shippedGlossary() => GlossaryService.fromJson(
+  File('assets/data/glossary.json').readAsStringSync(),
+).all;
+
 void main() {
+  test('"bufferbloat" finds the Wireless Glossary term (phase 2)', () {
+    final List<SearchHit> hits = searchAll(
+      'bufferbloat',
+      resources: _shippedResources(),
+      glossary: _shippedGlossary(),
+    );
+    final SearchHit term = hits.singleWhere(
+      (SearchHit h) => h.glossaryTerm?.id == 'bufferbloat',
+    );
+    expect(term.titleMatch, isTrue);
+    expect(term.title, 'Bufferbloat');
+  });
+
+  test('a glossary abbreviation counts as a title match', () {
+    final GlossaryTerm withAbbr = _shippedGlossary().firstWhere(
+      (GlossaryTerm t) => t.abbr != null,
+    );
+    final List<SearchHit> hits = searchAll(
+      withAbbr.abbr!,
+      resources: const <EducationalResource>[],
+      glossary: <GlossaryTerm>[withAbbr],
+    );
+    expect(
+      hits.singleWhere((SearchHit h) => h.glossaryTerm != null).titleMatch,
+      isTrue,
+    );
+  });
+
   test('"bufferbloat" finds the Educational Resources entries', () {
     final List<SearchHit> hits = searchAll(
       'bufferbloat',

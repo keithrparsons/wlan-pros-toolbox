@@ -327,16 +327,34 @@ class GlossaryService {
   }) {
     final String q = query.trim().toLowerCase();
     if (q.isEmpty) return _entries;
-    return _entries.where((GlossaryTerm e) {
-      if (e.term.toLowerCase().contains(q)) return true;
-      final String? a = e.abbr;
-      if (a != null && a.toLowerCase().contains(q)) return true;
-      // English definition always searchable (it is the canonical text and the
-      // fallback); the active-language definition is searched too when different.
-      if (e.definition.toLowerCase().contains(q)) return true;
-      final String localized = e.definitionFor(lang);
-      if (localized.toLowerCase().contains(q)) return true;
-      return false;
-    }).toList();
+    return _entries
+        .where((GlossaryTerm e) => glossaryTermMatches(e, q, lang: lang))
+        .toList();
   }
+}
+
+/// True when [lowercaseQuery] is a substring of the term, its abbreviation,
+/// or its definition (English, and [lang] when different). Shared with the
+/// whole-app search, so both find the same terms.
+bool glossaryTermMatches(
+  GlossaryTerm e,
+  String lowercaseQuery, {
+  GlossaryLanguage lang = GlossaryLanguage.en,
+}) {
+  final String q = lowercaseQuery;
+  if (glossaryNameMatches(e, q)) return true;
+  // English definition always searchable (it is the canonical text and the
+  // fallback); the active-language definition is searched too when different.
+  if (e.definition.toLowerCase().contains(q)) return true;
+  final String localized = e.definitionFor(lang);
+  if (localized.toLowerCase().contains(q)) return true;
+  return false;
+}
+
+/// True when [lowercaseQuery] is in the term or its abbreviation: the
+/// glossary's equivalent of a title match.
+bool glossaryNameMatches(GlossaryTerm e, String lowercaseQuery) {
+  if (e.term.toLowerCase().contains(lowercaseQuery)) return true;
+  final String? a = e.abbr;
+  return a != null && a.toLowerCase().contains(lowercaseQuery);
 }

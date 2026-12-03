@@ -11,7 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/favorites/my_tools_item.dart';
 import 'package:wlan_pros_toolbox/screens/search_screen.dart';
 import 'package:wlan_pros_toolbox/screens/tools/educational/educational_resource_detail_screen.dart';
+import 'package:wlan_pros_toolbox/screens/tools/reference/wifi_glossary_screen.dart';
 import 'package:wlan_pros_toolbox/services/educational/educational_resources_service.dart';
+import 'package:wlan_pros_toolbox/services/glossary/glossary_service.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/widgets/content_type_chip.dart';
 import 'package:wlan_pros_toolbox/widgets/tool_row.dart';
@@ -163,6 +165,54 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(EducationalResourceDetailScreen), findsOneWidget);
+    });
+  });
+
+  group('Wireless Glossary in the main search (3 DEC 2026, phase 2)', () {
+    final GlossaryService glossary = GlossaryService.fromJson(
+      File('assets/data/glossary.json').readAsStringSync(),
+    );
+    Widget harness() => MaterialApp(
+      theme: AppTheme.dark(),
+      home: SearchScreen(glossary: glossary),
+    );
+
+    testWidgets(
+      '"bufferbloat" lists the glossary term, tagged Wireless Glossary',
+      (tester) async {
+        await tester.pumpWidget(harness());
+        await tester.enterText(find.byType(TextField), 'bufferbloat');
+        await tester.pump();
+
+        final Finder row = find.byKey(
+          const ValueKey<String>('search-glossary-bufferbloat'),
+        );
+        expect(row, findsOneWidget);
+        expect(
+          find.descendant(of: row, matching: find.text('Wireless Glossary')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('tapping it opens the glossary filtered to that term', (
+      tester,
+    ) async {
+      await tester.pumpWidget(harness());
+      await tester.enterText(find.byType(TextField), 'bufferbloat');
+      await tester.pump();
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('search-glossary-bufferbloat')),
+      );
+      // Not pumpAndSettle: the glossary screen's asset-load spinner never
+      // settles under the test clock.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final WifiGlossaryScreen screen = tester.widget(
+        find.byType(WifiGlossaryScreen),
+      );
+      expect(screen.initialQuery, 'Bufferbloat');
     });
   });
 }
