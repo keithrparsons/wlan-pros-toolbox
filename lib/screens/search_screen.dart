@@ -16,10 +16,17 @@ import 'package:flutter/material.dart';
 
 import '../data/content_type.dart';
 import '../data/tool_search.dart';
+import '../favorites/my_tools_item.dart';
+import '../services/educational/educational_resources_service.dart';
 import '../theme/app_color_scheme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/centered_content.dart';
 import '../widgets/tool_row.dart';
+import 'tools/educational/educational_resources_screen.dart';
+
+/// Where an Educational Resources hit lives: its source tag, and its bucket in
+/// the "across M categories" count.
+const String kEducationalResourcesLabel = 'Educational Resources';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, this.initialQuery});
@@ -68,7 +75,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final String q = _query.trim();
-    final List<ToolSearchHit> hits = searchTools(_query);
+    final List<SearchHit> hits = searchAll(
+      _query,
+      resources: MyToolsResources.instance.all,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Search'), toolbarHeight: 64),
@@ -113,12 +123,7 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _body(
-    TextTheme text,
-    double edge,
-    String q,
-    List<ToolSearchHit> hits,
-  ) {
+  Widget _body(TextTheme text, double edge, String q, List<SearchHit> hits) {
     final AppColorScheme colors = context.colors;
     if (q.isEmpty) {
       return _HintState(
@@ -135,7 +140,10 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    final int categories = distinctCategoryCount(hits);
+    final int categories = <String>{
+      for (final SearchHit h in hits)
+        h.tool?.categoryId ?? kEducationalResourcesLabel,
+    }.length;
     return ListView(
       padding: EdgeInsets.fromLTRB(edge, 0, edge, edge + AppSpacing.sm),
       children: <Widget>[
@@ -166,7 +174,19 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _hitRow(ToolSearchHit hit, String query) {
+  Widget _hitRow(SearchHit hit, String query) {
+    final EducationalResource? resource = hit.resource;
+    if (resource != null) {
+      return ResourceRow(
+        key: ValueKey<String>('search-resource-${resource.id}'),
+        resource: resource,
+        sourceLabel: kEducationalResourcesLabel,
+      );
+    }
+    return _toolRow(hit.tool!, query);
+  }
+
+  Widget _toolRow(ToolSearchHit hit, String query) {
     // Description/keyword-only hits get the "matches in content" note (mockup
     // 04). Title hits show only the source tag.
     String? note;

@@ -1,0 +1,73 @@
+// Unit tests for the whole-app search (tools plus Educational Resources).
+//
+// REGRESSION (3 DEC 2026): a user searched "bufferbloat" in the web Toolbox
+// and got 2 tools, while three Educational Resources entries on the subject
+// sat one page deeper where the main search never looked. Keith picked one
+// mixed list, each row tagged with where it lives.
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wlan_pros_toolbox/data/tool_search.dart';
+import 'package:wlan_pros_toolbox/services/educational/educational_resources_service.dart';
+
+List<EducationalResource> _shippedResources() =>
+    EducationalResourcesService.fromJson(
+      File('assets/data/educational_resources.json').readAsStringSync(),
+    ).all;
+
+void main() {
+  test('"bufferbloat" finds the Educational Resources entries', () {
+    final List<SearchHit> hits = searchAll(
+      'bufferbloat',
+      resources: _shippedResources(),
+    );
+    final Set<String> resourceIds = <String>{
+      for (final SearchHit h in hits)
+        if (h.resource != null) h.resource!.id,
+    };
+    expect(
+      resourceIds,
+      containsAll(<String>[
+        'bufferbloat-net',
+        'libreqos-bufferbloat-test',
+        'waveform-bufferbloat-test',
+      ]),
+    );
+  });
+
+  test('the tool hits are still there, the same ones searchTools finds', () {
+    final List<SearchHit> hits = searchAll(
+      'bufferbloat',
+      resources: _shippedResources(),
+    );
+    expect(
+      <String>[
+        for (final SearchHit h in hits)
+          if (h.tool != null) h.tool!.tool.id,
+      ],
+      unorderedEquals(<String>[
+        for (final ToolSearchHit t in searchTools('bufferbloat')) t.tool.id,
+      ]),
+    );
+  });
+
+  test('one mixed list: title matches first, from either source', () {
+    final List<SearchHit> hits = searchAll(
+      'bufferbloat',
+      resources: _shippedResources(),
+    );
+    final int lastTitleHit = hits.lastIndexWhere((SearchHit h) => h.titleMatch);
+    final int firstOtherHit = hits.indexWhere((SearchHit h) => !h.titleMatch);
+    expect(lastTitleHit, greaterThanOrEqualTo(0));
+    if (firstOtherHit >= 0) expect(lastTitleHit, lessThan(firstOtherHit));
+  });
+
+  test('empty query and no-match query return nothing', () {
+    expect(searchAll('  ', resources: _shippedResources()), isEmpty);
+    expect(
+      searchAll('zzzznotarealterm', resources: _shippedResources()),
+      isEmpty,
+    );
+  });
+}

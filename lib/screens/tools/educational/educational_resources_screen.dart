@@ -26,6 +26,7 @@ import '../../../services/educational/educational_resources_service.dart';
 import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../widgets/centered_content.dart';
+import '../../../widgets/content_type_chip.dart';
 import '../../guides/guide_reader_screen.dart';
 import 'educational_resource_detail_screen.dart';
 import 'resource_badges.dart';
@@ -331,7 +332,7 @@ class _EducationalResourcesScreenState
       out.add(_TopicHeader(topic: group.topic, count: group.count));
       out.add(const SizedBox(height: AppSpacing.xs));
       for (int i = 0; i < group.resources.length; i++) {
-        out.add(_ResourceRow(resource: group.resources[i]));
+        out.add(ResourceRow(resource: group.resources[i]));
         if (i < group.resources.length - 1) {
           out.add(const SizedBox(height: AppSpacing.xs));
         }
@@ -479,16 +480,23 @@ class _TopicHeader extends StatelessWidget {
 
 /// One directory row: title + summary + cost/level badges, taps to the detail
 /// screen. Carries the §8.3 focus ring (lime 2px on keyboard focus).
-class _ResourceRow extends StatefulWidget {
-  const _ResourceRow({required this.resource});
+///
+/// The whole-app search shows it too, with [sourceLabel] set: there the
+/// badges give way to the source tag, as a tool's search row does, so a reader
+/// sees the hit lives in Educational Resources (3 DEC 2026).
+class ResourceRow extends StatefulWidget {
+  const ResourceRow({required this.resource, this.sourceLabel, super.key});
 
   final EducationalResource resource;
 
+  /// Set in search results only: the source tag shown under the summary.
+  final String? sourceLabel;
+
   @override
-  State<_ResourceRow> createState() => _ResourceRowState();
+  State<ResourceRow> createState() => _ResourceRowState();
 }
 
-class _ResourceRowState extends State<_ResourceRow> {
+class _ResourceRowState extends State<ResourceRow> {
   bool _focused = false;
 
   void _open() {
@@ -573,7 +581,10 @@ class _ResourceRowState extends State<_ResourceRow> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        ResourceMetaBadges(cost: r.cost, level: r.level),
+                        if (widget.sourceLabel == null)
+                          ResourceMetaBadges(cost: r.cost, level: r.level)
+                        else
+                          ContentTypeChip(label: widget.sourceLabel!),
                       ],
                     ),
                   ),
@@ -596,7 +607,7 @@ class _ResourceRowState extends State<_ResourceRow> {
 }
 
 /// One reference-card row: the card title, tapping it pushes the existing
-/// PdfReferenceScreen route by name. Mirrors [_ResourceRow]'s visual register
+/// PdfReferenceScreen route by name. Mirrors [ResourceRow]'s visual register
 /// (surface-1 card, §8.3 lime focus ring, chevron affordance) but carries no
 /// cost/level badges — a card is an in-app PDF, not an external destination.
 class _ReferenceCardRow extends StatefulWidget {

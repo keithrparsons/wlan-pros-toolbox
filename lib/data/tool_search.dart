@@ -13,6 +13,7 @@
 // description, then keyword; alphabetical by title within each tier. Empty query
 // → empty list.
 
+import '../services/educational/educational_resources_service.dart';
 import 'tool_catalog.dart';
 
 /// Which field a search hit matched on, best-tier-first. Used both for sort
@@ -105,3 +106,55 @@ List<ToolSearchHit> searchTools(String query, {String? categoryId}) {
 /// "N results across M categories" count line (mockup 04).
 int distinctCategoryCount(List<ToolSearchHit> hits) =>
     hits.map((ToolSearchHit h) => h.categoryId).toSet().length;
+
+/// One row of the whole-app search: a tool or an Educational Resources entry.
+/// Exactly one of [tool] and [resource] is set.
+class SearchHit {
+  const SearchHit.tool(ToolSearchHit this.tool)
+    : resource = null,
+      _titleHit = false;
+
+  const SearchHit.resource(EducationalResource this.resource, this._titleHit)
+    : tool = null;
+
+  final ToolSearchHit? tool;
+  final EducationalResource? resource;
+  final bool _titleHit;
+
+  String get title => tool?.tool.title ?? resource!.title;
+
+  bool get titleMatch =>
+      tool != null ? tool!.matchedOn == ToolMatchField.title : _titleHit;
+
+  // A resource that matched in its text ranks with a tool that matched in its
+  // description: both are "matches in content".
+  int get _tier => tool?.matchedOn.index ?? (_titleHit ? 0 : 1);
+}
+
+/// Searches every tool and every Educational Resources entry for [query], as
+/// one list. Title matches from either source come first, then content
+/// matches; alphabetical by title within each tier.
+///
+/// ADDED 3 DEC 2026: a user searched "bufferbloat" and found 2 tools while
+/// three resources on it sat inside Educational Resources. Keith picked one
+/// mixed list, each row tagged with where it lives.
+List<SearchHit> searchAll(
+  String query, {
+  required Iterable<EducationalResource> resources,
+}) {
+  final String q = query.trim().toLowerCase();
+  if (q.isEmpty) return const <SearchHit>[];
+
+  final List<SearchHit> hits = <SearchHit>[
+    for (final ToolSearchHit t in searchTools(q)) SearchHit.tool(t),
+    for (final EducationalResource r in resources)
+      if (resourceMatches(r, q))
+        SearchHit.resource(r, r.title.toLowerCase().contains(q)),
+  ];
+  hits.sort((SearchHit a, SearchHit b) {
+    final int byTier = a._tier.compareTo(b._tier);
+    if (byTier != 0) return byTier;
+    return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+  });
+  return hits;
+}

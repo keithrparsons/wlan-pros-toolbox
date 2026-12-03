@@ -4,18 +4,23 @@
 // rows grouped with category source tags + a lime title highlight, the
 // no-results state, and that tapping a live result navigates.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wlan_pros_toolbox/favorites/my_tools_item.dart';
 import 'package:wlan_pros_toolbox/screens/search_screen.dart';
+import 'package:wlan_pros_toolbox/screens/tools/educational/educational_resource_detail_screen.dart';
+import 'package:wlan_pros_toolbox/services/educational/educational_resources_service.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/widgets/content_type_chip.dart';
 import 'package:wlan_pros_toolbox/widgets/tool_row.dart';
 
 Widget _harness({Map<String, WidgetBuilder>? routes}) => MaterialApp(
-      theme: AppTheme.dark(),
-      home: const SearchScreen(),
-      routes: routes ?? <String, WidgetBuilder>{},
-    );
+  theme: AppTheme.dark(),
+  home: const SearchScreen(),
+  routes: routes ?? <String, WidgetBuilder>{},
+);
 
 void main() {
   testWidgets(
@@ -105,5 +110,59 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(navigated, isTrue);
+  });
+
+  group('Educational Resources in the main search (3 DEC 2026)', () {
+    setUp(() {
+      MyToolsResources.instance.use(
+        EducationalResourcesService.fromJson(
+          File('assets/data/educational_resources.json').readAsStringSync(),
+        ).all,
+      );
+    });
+    tearDown(MyToolsResources.instance.reset);
+
+    testWidgets(
+      '"bufferbloat" lists the resources, tagged with where they live',
+      (tester) async {
+        await tester.pumpWidget(_harness());
+        await tester.enterText(find.byType(TextField), 'bufferbloat');
+        await tester.pump();
+
+        for (final String title in <String>[
+          'Bufferbloat: Latency Under Load (bufferbloat.net)',
+          'LibreQoS Bufferbloat Test',
+          'Waveform Bufferbloat Test',
+        ]) {
+          await tester.scrollUntilVisible(
+            find.textContaining(title, findRichText: true),
+            200,
+            scrollable: find
+                .descendant(
+                  of: find.byType(ListView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          expect(
+            find.textContaining(title, findRichText: true),
+            findsOneWidget,
+          );
+        }
+        expect(find.text('Educational Resources'), findsWidgets);
+      },
+    );
+
+    testWidgets('tapping a resource hit opens its detail page', (tester) async {
+      await tester.pumpWidget(_harness());
+      await tester.enterText(find.byType(TextField), 'waveform bufferbloat');
+      await tester.pump();
+
+      await tester.tap(
+        find.textContaining('Waveform Bufferbloat Test', findRichText: true),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(EducationalResourceDetailScreen), findsOneWidget);
+    });
   });
 }

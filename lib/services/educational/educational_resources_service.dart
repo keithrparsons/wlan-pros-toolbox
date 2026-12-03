@@ -398,15 +398,23 @@ class EducationalResourcesService {
   List<EducationalResource> search(String query) {
     final String q = query.trim().toLowerCase();
     if (q.isEmpty) return _entries;
-    return _entries.where((EducationalResource e) {
-      if (e.title.toLowerCase().contains(q)) return true;
-      if (e.summary.toLowerCase().contains(q)) return true;
-      if (e.description.toLowerCase().contains(q)) return true;
-      if (e.topic.toLowerCase().contains(q)) return true;
-      for (final String tag in e.tags) {
-        if (tag.toLowerCase().contains(q)) return true;
-      }
-      return false;
-    }).toList();
+    return _entries
+        .where((EducationalResource e) => resourceMatches(e, q))
+        .toList();
   }
+}
+
+/// True when [lowercaseQuery] is a substring of the resource's title, summary,
+/// description, topic or any tag. Shared with the whole-app search, so both
+/// find the same entries.
+bool resourceMatches(EducationalResource e, String lowercaseQuery) {
+  final String q = lowercaseQuery;
+  if (e.title.toLowerCase().contains(q)) return true;
+  if (e.summary.toLowerCase().contains(q)) return true;
+  if (e.description.toLowerCase().contains(q)) return true;
+  if (e.topic.toLowerCase().contains(q)) return true;
+  for (final String tag in e.tags) {
+    if (tag.toLowerCase().contains(q)) return true;
+  }
+  return false;
 }
