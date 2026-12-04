@@ -1,16 +1,19 @@
-// SearchScreen — global cross-category tool search (mockup 04).
+// SearchScreen — whole-app search (mockup 04): tools, Educational Resources
+// entries and Wireless Glossary terms in one mixed list (Keith, 3 DEC 2026).
 //
 // Reached from the home search field. An autofocused, lime-bordered §8.4 input;
-// a mono "N results across M categories" count line; results grouped by category
-// with a neutral §8.17 source tag per row and the matched term highlighted in
-// lime in the title. Reuses the shared ToolRow (lib/widgets/tool_row.dart) and
-// the pure-Dart search engine (lib/data/tool_search.dart, which reads the
-// web-gated catalog).
+// a mono "N results across M categories" count line (a tool counts its
+// category; resources and glossary terms count as one category each); title
+// matches first, then matches in content, each row with a neutral §8.17 source
+// tag. Tool rows reuse the shared ToolRow (lib/widgets/tool_row.dart) and
+// highlight the matched term in lime; resource rows reuse ResourceRow and
+// glossary rows are _GlossaryHitRow. Ranking lives in searchAll
+// (lib/data/tool_search.dart, which reads the web-gated catalog).
 //
 // States (all explicit):
 //   * empty query  → quiet "Start typing to search all tools" hint
 //   * no results   → "No tools match '<query>'" with the construction icon
-//   * success      → grouped results list
+//   * success      → the mixed results list
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;

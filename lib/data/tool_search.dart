@@ -103,11 +103,6 @@ List<ToolSearchHit> searchTools(String query, {String? categoryId}) {
   return hits;
 }
 
-/// Number of distinct categories represented in [hits] — for the
-/// "N results across M categories" count line (mockup 04).
-int distinctCategoryCount(List<ToolSearchHit> hits) =>
-    hits.map((ToolSearchHit h) => h.categoryId).toSet().length;
-
 /// One row of the whole-app search: a tool, an Educational Resources entry,
 /// or a Wireless Glossary term. Exactly one of [tool], [resource] and
 /// [glossaryTerm] is set.
