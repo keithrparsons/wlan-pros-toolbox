@@ -155,6 +155,32 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a resource hit is announced with its source tag, not hidden badges',
+      (tester) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        await tester.pumpWidget(_harness());
+        await tester.enterText(find.byType(TextField), 'waveform bufferbloat');
+        await tester.pump();
+
+        final String label = tester
+            .getSemantics(
+              find.byKey(
+                const ValueKey<String>(
+                  'search-resource-waveform-bufferbloat-test',
+                ),
+              ),
+            )
+            .label;
+        expect(label, contains('Educational Resources'));
+        // The cost and level badges are not drawn in search results, so a
+        // screen reader must not hear them either.
+        expect(label, isNot(contains('Free')));
+        expect(label, isNot(contains('Beginner')));
+        semantics.dispose();
+      },
+    );
+
     testWidgets('tapping a resource hit opens its detail page', (tester) async {
       await tester.pumpWidget(_harness());
       await tester.enterText(find.byType(TextField), 'waveform bufferbloat');

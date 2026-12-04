@@ -532,9 +532,10 @@ class _ResourceRowState extends State<ResourceRow> {
       container: true,
       button: true,
       excludeSemantics: true,
+      // Announce what is drawn: the source tag in search, the badges otherwise.
       label: myTools.label(
         '${r.title}. ${r.summary} '
-        '${r.cost.label}. ${r.level.label}.',
+        '${widget.sourceLabel ?? '${r.cost.label}. ${r.level.label}'}.',
       ),
       customSemanticsActions: myTools.semanticsActions,
       child: CallbackShortcuts(
