@@ -161,6 +161,11 @@ class MyToolsResources {
 
   EducationalResource? byId(String id) => _byId?[id];
 
+  /// Every loaded entry; empty until [load] or [use] has run. The whole-app
+  /// search reads it, so a resource is findable without opening its page.
+  Iterable<EducationalResource> get all =>
+      _byId?.values ?? const <EducationalResource>[];
+
   /// Reads assets/data/educational_resources.json. Never throws: on failure
   /// the list stays unloaded and stored resource ids are kept, not dropped.
   Future<void> load() async {

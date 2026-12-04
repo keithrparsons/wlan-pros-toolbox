@@ -66,6 +66,7 @@ class WifiGlossaryScreen extends StatefulWidget {
     this.assetPath = kWifiGlossaryAsset,
     this.title = 'Wireless Glossary',
     this.termNoun = 'wireless',
+    this.initialQuery,
   });
 
   /// Inject a pre-built service to bypass the asset load in widget tests.
@@ -82,6 +83,10 @@ class WifiGlossaryScreen extends StatefulWidget {
   /// The kind of term the intro counts ("123 wireless terms"). The
   /// Authentication Glossary passes "Wi-Fi authentication".
   final String termNoun;
+
+  /// Seeds the search field, so a term tapped in the main search opens here
+  /// already filtered to it (3 DEC 2026).
+  final String? initialQuery;
 
   @override
   State<WifiGlossaryScreen> createState() => _WifiGlossaryScreenState();
@@ -100,6 +105,9 @@ class _WifiGlossaryScreenState extends State<WifiGlossaryScreen> {
   @override
   void initState() {
     super.initState();
+    final String seed = widget.initialQuery ?? '';
+    _queryCtrl.text = seed;
+    _query = seed;
     if (widget.service != null) {
       _service = widget.service;
     } else {
