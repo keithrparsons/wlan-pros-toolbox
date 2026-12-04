@@ -1,18 +1,21 @@
-// SearchScreen — whole-app search (mockup 04): tools, Educational Resources
-// entries and Wireless Glossary terms in one mixed list (Keith, 3 DEC 2026).
+// SearchScreen — whole-app search (mockup 04): tools (title, description,
+// keywords and help text), Educational Resources entries, Wireless and Wi-Fi
+// Authentication Glossary terms and User Guide sections in one mixed list
+// (Keith, 3 and 4 DEC 2026).
 //
 // Reached from the home search field. An autofocused, lime-bordered §8.4 input;
 // a mono "N results across M categories" count line (a tool counts its
-// category; resources and glossary terms count as one category each); title
+// category; resources, each glossary and the guide count as one category each); title
 // matches first, then matches in content, each row with a neutral §8.17 source
 // tag. Tool rows reuse the shared ToolRow (lib/widgets/tool_row.dart) and
-// highlight the matched term in lime; resource rows reuse ResourceRow and
-// glossary rows are _GlossaryHitRow. Ranking lives in searchAll
+// highlight the matched term in lime; resource rows reuse ResourceRow;
+// glossary terms and guide sections are _ContentHitRow. Ranking lives in searchAll
 // (lib/data/tool_search.dart, which reads the web-gated catalog).
 //
 // States (all explicit):
-//   * empty query  → quiet "Start typing to search all tools" hint
-//   * no results   → "No tools match '<query>'" with the construction icon
+//   * empty query  → quiet "Start typing to search the whole Toolbox" hint
+//   * no results   → "Nothing in the Toolbox matches '<query>'" with the
+//                    construction icon
 //   * success      → the mixed results list
 
 import 'package:flutter/material.dart';
@@ -23,11 +26,13 @@ import '../data/tool_search.dart';
 import '../favorites/my_tools_item.dart';
 import '../services/educational/educational_resources_service.dart';
 import '../services/glossary/glossary_service.dart';
+import '../services/guides/guide_sections.dart';
 import '../theme/app_color_scheme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/centered_content.dart';
 import '../widgets/content_type_chip.dart';
 import '../widgets/tool_row.dart';
+import 'guides/guide_reader_screen.dart';
 import 'tools/educational/educational_resources_screen.dart';
 import 'tools/reference/wifi_glossary_screen.dart';
 
@@ -38,8 +43,24 @@ const String kEducationalResourcesLabel = 'Educational Resources';
 /// The same for a Wireless Glossary hit.
 const String kWirelessGlossaryLabel = 'Wireless Glossary';
 
+/// The same for a Wi-Fi Authentication Glossary hit.
+const String kAuthGlossaryLabel = 'Wi-Fi Authentication Glossary';
+
+/// The same for a User Guide section hit.
+const String kUserGuideLabel = 'How this app works';
+
+/// The whole-app search's empty-field hint, shared with the home field's
+/// accessible name so the two cannot drift.
+const String kSearchHint = 'Search the Toolbox…';
+
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.initialQuery, this.glossary});
+  const SearchScreen({
+    super.key,
+    this.initialQuery,
+    this.glossary,
+    this.authGlossary,
+    this.guideMarkdown,
+  });
 
   /// Seeds the field, so a search that started somewhere else arrives here
   /// already run rather than asking the user to type it a second time.
@@ -54,6 +75,12 @@ class SearchScreen extends StatefulWidget {
   /// Inject a pre-built glossary to bypass the asset load in widget tests.
   final GlossaryService? glossary;
 
+  /// The same for the Wi-Fi Authentication Glossary.
+  final GlossaryService? authGlossary;
+
+  /// The same for the User Guide: markdown text to index instead of the asset.
+  final String? guideMarkdown;
+
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -67,6 +94,12 @@ class _SearchScreenState extends State<SearchScreen> {
   /// in the first moment simply shows no terms yet.
   List<GlossaryTerm> _glossary = const <GlossaryTerm>[];
 
+  /// Wi-Fi Authentication Glossary terms; empty until the asset loads.
+  List<GlossaryTerm> _authGlossary = const <GlossaryTerm>[];
+
+  /// User Guide sections; empty until the asset loads.
+  List<GuideSection> _guideSections = const <GuideSection>[];
+
   @override
   void initState() {
     super.initState();
@@ -74,7 +107,32 @@ class _SearchScreenState extends State<SearchScreen> {
     if (injected != null) {
       _glossary = injected.all;
     } else {
-      _loadGlossary();
+      _loadGlossary(
+        kWifiGlossaryAsset,
+        (List<GlossaryTerm> t) => _glossary = t,
+      );
+    }
+    final GlossaryService? injectedAuth = widget.authGlossary;
+    if (injectedAuth != null) {
+      _authGlossary = injectedAuth.all;
+    } else {
+      _loadGlossary(
+        kWifiAuthGlossaryAsset,
+        (List<GlossaryTerm> t) => _authGlossary = t,
+      );
+    }
+    final String? injectedGuide = widget.guideMarkdown;
+    if (injectedGuide != null) {
+      _guideSections = parseGuideSections(injectedGuide);
+    } else {
+      _loadGuide();
+    }
+    // The resource list is filled at app start. If that read failed, read it
+    // again here, so a failed start-up does not quietly drop them from search.
+    if (!MyToolsResources.instance.isLoaded) {
+      MyToolsResources.instance.load().then((_) {
+        if (mounted) setState(() {});
+      });
     }
     final String seed = widget.initialQuery?.trim() ?? '';
     if (seed.isNotEmpty) {
@@ -87,14 +145,28 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  Future<void> _loadGlossary() async {
+  Future<void> _loadGlossary(
+    String asset,
+    void Function(List<GlossaryTerm>) assign,
+  ) async {
     try {
-      final String raw = await rootBundle.loadString(kWifiGlossaryAsset);
+      final String raw = await rootBundle.loadString(asset);
       final List<GlossaryTerm> terms = GlossaryService.fromJson(raw).all;
       if (!mounted) return;
-      setState(() => _glossary = terms);
+      setState(() => assign(terms));
     } on Object {
-      // Glossary unreadable: search still covers tools and resources.
+      // Glossary unreadable: search still covers everything else.
+    }
+  }
+
+  Future<void> _loadGuide() async {
+    try {
+      final String raw = await rootBundle.loadString(kUserGuideAsset);
+      final List<GuideSection> sections = parseGuideSections(raw);
+      if (!mounted) return;
+      setState(() => _guideSections = sections);
+    } on Object {
+      // Guide unreadable: search still covers everything else.
     }
   }
 
@@ -113,6 +185,8 @@ class _SearchScreenState extends State<SearchScreen> {
       _query,
       resources: MyToolsResources.instance.all,
       glossary: _glossary,
+      authGlossary: _authGlossary,
+      guideSections: <GuideSection>[kFieldManualSection, ..._guideSections],
     );
 
     return Scaffold(
@@ -163,24 +237,20 @@ class _SearchScreenState extends State<SearchScreen> {
     if (q.isEmpty) {
       return _HintState(
         icon: Icons.search,
-        message: 'Start typing to search all tools',
+        message: 'Start typing to search the whole Toolbox',
         text: text,
       );
     }
     if (hits.isEmpty) {
       return _HintState(
         icon: Icons.construction_outlined,
-        message: 'No tools match "$q"',
+        message: 'Nothing in the Toolbox matches "$q"',
         text: text,
       );
     }
 
     final int categories = <String>{
-      for (final SearchHit h in hits)
-        h.tool?.categoryId ??
-            (h.resource != null
-                ? kEducationalResourcesLabel
-                : kWirelessGlossaryLabel),
+      for (final SearchHit h in hits) _bucketOf(h),
     }.length;
     return ListView(
       padding: EdgeInsets.fromLTRB(edge, 0, edge, edge + AppSpacing.sm),
@@ -212,6 +282,19 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  /// The "across M categories" bucket of a hit: a tool's category, or the
+  /// source label of anything else.
+  String _bucketOf(SearchHit h) {
+    if (h.tool != null) return h.tool!.categoryId;
+    if (h.resource != null) return kEducationalResourcesLabel;
+    if (h.guideSection != null) {
+      return h.guideSection!.guideTitle ?? kUserGuideLabel;
+    }
+    return h.glossaryKind == GlossaryKind.authentication
+        ? kAuthGlossaryLabel
+        : kWirelessGlossaryLabel;
+  }
+
   Widget _hitRow(SearchHit hit, String query) {
     final EducationalResource? resource = hit.resource;
     if (resource != null) {
@@ -223,12 +306,49 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     final GlossaryTerm? term = hit.glossaryTerm;
     if (term != null) {
-      return _GlossaryHitRow(
-        key: ValueKey<String>('search-glossary-${term.id}'),
-        term: term,
+      final bool auth = hit.glossaryKind == GlossaryKind.authentication;
+      return _ContentHitRow(
+        key: ValueKey<String>(
+          '${auth ? 'search-auth-glossary' : 'search-glossary'}-${term.id}',
+        ),
+        name: term.abbr == null ? term.term : '${term.term} (${term.abbr})',
+        snippet: term.definition,
+        sourceLabel: auth ? kAuthGlossaryLabel : kWirelessGlossaryLabel,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => WifiGlossaryScreen(initialQuery: term.term),
+            builder: (_) => auth
+                ? WifiGlossaryScreen(
+                    assetPath: kWifiAuthGlossaryAsset,
+                    title: 'Wi-Fi Authentication Glossary',
+                    termNoun: 'Wi-Fi authentication',
+                    initialQuery: term.term,
+                  )
+                : WifiGlossaryScreen(initialQuery: term.term),
+          ),
+        ),
+      );
+    }
+    final GuideSection? section = hit.guideSection;
+    if (section != null) {
+      return _ContentHitRow(
+        key: ValueKey<String>('search-guide-${section.heading}'),
+        name: section.heading,
+        snippet: section.body,
+        sourceLabel: section.assetPath == null
+            ? kUserGuideLabel
+            : section.guideTitle ?? kUserGuideLabel,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => section.assetPath == null
+                ? GuideReaderScreen(
+                    assetPath: kUserGuideAsset,
+                    title: 'How this app works',
+                    initialHeadingAnchor: section.heading,
+                  )
+                : GuideReaderScreen(
+                    assetPath: section.assetPath!,
+                    title: section.guideTitle ?? section.heading,
+                  ),
           ),
         ),
       );
@@ -249,6 +369,8 @@ class _SearchScreenState extends State<SearchScreen> {
         note = hit.matchedKeyword == null
             ? 'matches in content'
             : 'matches "${hit.matchedKeyword}"';
+      case ToolMatchField.help:
+        note = 'matches in help';
     }
 
     return ToolRow(
@@ -263,29 +385,36 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-/// A Wireless Glossary term in the results: the term, its definition, and the
-/// source tag. Same register as the Educational Resources row (surface-1
-/// card, §8.3 lime focus ring, chevron). Taps open the glossary filtered to
-/// the term.
-class _GlossaryHitRow extends StatefulWidget {
-  const _GlossaryHitRow({required this.term, required this.onTap, super.key});
+/// A glossary term or User Guide section in the results: its name, a two-line
+/// snippet, and the source tag. Same register as the Educational Resources row
+/// (surface-1 card, §8.3 lime focus ring, chevron). Taps open the glossary
+/// filtered to the term, or the guide at the section.
+class _ContentHitRow extends StatefulWidget {
+  const _ContentHitRow({
+    required this.name,
+    required this.snippet,
+    required this.sourceLabel,
+    required this.onTap,
+    super.key,
+  });
 
-  final GlossaryTerm term;
+  final String name;
+  final String snippet;
+  final String sourceLabel;
   final VoidCallback onTap;
 
   @override
-  State<_GlossaryHitRow> createState() => _GlossaryHitRowState();
+  State<_ContentHitRow> createState() => _ContentHitRowState();
 }
 
-class _GlossaryHitRowState extends State<_GlossaryHitRow> {
+class _ContentHitRowState extends State<_ContentHitRow> {
   bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final AppColorScheme colors = context.colors;
     final TextTheme text = Theme.of(context).textTheme;
-    final GlossaryTerm t = widget.term;
-    final String name = t.abbr == null ? t.term : '${t.term} (${t.abbr})';
+    final String name = widget.name;
 
     final Border rowBorder = _focused
         ? Border.all(
@@ -301,7 +430,7 @@ class _GlossaryHitRowState extends State<_GlossaryHitRow> {
       container: true,
       button: true,
       excludeSemantics: true,
-      label: '$name. ${t.definition} $kWirelessGlossaryLabel.',
+      label: '$name. ${widget.snippet} ${widget.sourceLabel}.',
       child: Material(
         color: colors.surface1,
         borderRadius: BorderRadius.circular(AppRadius.card),
@@ -336,7 +465,7 @@ class _GlossaryHitRowState extends State<_GlossaryHitRow> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        t.definition,
+                        widget.snippet,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: text.labelMedium?.copyWith(
@@ -344,7 +473,7 @@ class _GlossaryHitRowState extends State<_GlossaryHitRow> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      const ContentTypeChip(label: kWirelessGlossaryLabel),
+                      ContentTypeChip(label: widget.sourceLabel),
                     ],
                   ),
                 ),
@@ -391,7 +520,7 @@ class _SearchField extends StatelessWidget {
       style: text.bodyLarge?.copyWith(color: colors.textPrimary),
       decoration: InputDecoration(
         prefixIcon: Icon(Icons.search, color: colors.textTertiary),
-        hintText: 'Search all tools…',
+        hintText: kSearchHint,
         suffixIcon: controller.text.isEmpty
             ? null
             // Explicit accessible name (WCAG 2.2 AA SC 4.1.2, GL-003 §8.16).

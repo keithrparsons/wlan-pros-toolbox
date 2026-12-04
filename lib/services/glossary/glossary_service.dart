@@ -34,6 +34,8 @@
 
 import 'dart:convert';
 
+import '../../data/search_match.dart';
+
 /// The languages the glossary can render a definition in.
 ///
 /// The TERM itself (and its [GlossaryTerm.abbr]) always stays in English —
@@ -345,16 +347,16 @@ bool glossaryTermMatches(
   if (glossaryNameMatches(e, q)) return true;
   // English definition always searchable (it is the canonical text and the
   // fallback); the active-language definition is searched too when different.
-  if (e.definition.toLowerCase().contains(q)) return true;
+  if (searchTextContains(e.definition, q)) return true;
   final String localized = e.definitionFor(lang);
-  if (localized.toLowerCase().contains(q)) return true;
+  if (searchTextContains(localized, q)) return true;
   return false;
 }
 
 /// True when [lowercaseQuery] is in the term or its abbreviation: the
 /// glossary's equivalent of a title match.
 bool glossaryNameMatches(GlossaryTerm e, String lowercaseQuery) {
-  if (e.term.toLowerCase().contains(lowercaseQuery)) return true;
+  if (searchTextContains(e.term, lowercaseQuery)) return true;
   final String? a = e.abbr;
-  return a != null && a.toLowerCase().contains(lowercaseQuery);
+  return a != null && searchTextContains(a, lowercaseQuery);
 }

@@ -58,7 +58,7 @@ void main() {
       // names both rather than counting them.
       expect(find.textContaining('Calculators & Tools'), findsOneWidget);
       expect(find.textContaining('Quick Reference'), findsOneWidget);
-      expect(find.text('Search all tools'), findsOneWidget);
+      expect(find.text('Search the whole Toolbox'), findsOneWidget);
     });
 
     testWidgets('one category holding hits reads as a plain sentence',
@@ -95,7 +95,7 @@ void main() {
       // THE CASE THAT MUST NOT REGRESS INTO A LIE: when the query matches
       // nowhere, there is no elsewhere, and the screen must not offer a search
       // that will also come back empty.
-      expect(find.text('Search all tools'), findsNothing);
+      expect(find.text('Search the whole Toolbox'), findsNothing);
       expect(find.textContaining('Found '), findsNothing);
     });
   });
@@ -124,7 +124,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'ipv4');
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Search all tools'));
+      await tester.tap(find.text('Search the whole Toolbox'));
       await tester.pumpAndSettle();
 
       expect(pushedRoute, '/search');

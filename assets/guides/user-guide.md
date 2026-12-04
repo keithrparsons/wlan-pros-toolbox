@@ -204,6 +204,12 @@ In between are the simulators. Each one takes a single idea and lets you move it
 
 The simulators are designed for a tablet or a computer screen. On a phone they still work, but the app will tell you some views are cramped before it opens one.
 
+## Search: find anything in the app
+
+The search box on the front page looks at everything at once: every tool, the help for every tool (the same text the Field Manual collects), the Educational Resources directory, both glossaries and this guide. Type a word such as bufferbloat, roaming or RSSI and the matches come back in one list. Each row has a small tag that says where it lives, so you can tell a tool from a glossary term from a place to read more.
+
+Names that match come first, then everything that mentions your word. A tool tagged "matches in help" is one whose help page talks about your word even though its name does not. Typing two words, such as "buffer bloat", also finds the one-word spelling. Inside a section, its own search box looks only at that section, and offers the whole-app search when your word turns up somewhere else.
+
 ## My Tools: your own short list
 
 If you keep coming back to the same few tools, put them on the front page. Press and hold any tool in a section list or in search results, or any entry in Educational Resources, and it is added to My Tools, a list that appears just under Check My Connection. Press and hold it again to take it off. Or tap the star beside any tool in a section list or in search results; tap it again to take it off.

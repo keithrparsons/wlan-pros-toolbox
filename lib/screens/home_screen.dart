@@ -4,7 +4,7 @@
 //   * richer category tiles: a tool-count badge (or a NEW pill / "~27" override
 //     for the 6-category future) top-right, and a line of 2–3 example tool names
 //     instead of the generic summary sentence,
-//   * a "Search all tools…" field directly UNDER THE HERO that pushes /search
+//   * a "Search the Toolbox…" field directly UNDER THE HERO that pushes /search
 //     (it is a navigation trigger, not an inline filter — inline-as-you-type
 //     lives on the search screen). It was at the BOTTOM until 2026-09-13.
 //
@@ -37,6 +37,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/centered_content.dart';
 import 'category_screen.dart';
 import 'guides/guide_reader_screen.dart';
+import 'search_screen.dart' show kSearchHint;
 import 'tools/educational/educational_resources_screen.dart';
 import 'tools/reference/pdf_reference_screen.dart';
 
@@ -363,7 +364,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// The home "Search all tools…" trigger (mockups 01/05). A tap target styled
+/// The home "Search the Toolbox…" trigger (mockups 01/05). A tap target styled
 /// like the §8.4 input, but it navigates to /search rather than editing inline.
 class _HomeSearchField extends StatefulWidget {
   const _HomeSearchField({required this.onTap});
@@ -396,7 +397,7 @@ class _HomeSearchFieldState extends State<_HomeSearchField> {
 
     return Semantics(
       button: true,
-      label: 'Search all tools',
+      label: 'Search the Toolbox',
       excludeSemantics: true,
       child: Material(
         color: colors.inputFill,
@@ -419,7 +420,7 @@ class _HomeSearchFieldState extends State<_HomeSearchField> {
                 Icon(Icons.search, color: colors.textTertiary),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
-                  'Search all tools…',
+                  kSearchHint,
                   style: text.bodyLarge?.copyWith(color: colors.textTertiary),
                 ),
               ],

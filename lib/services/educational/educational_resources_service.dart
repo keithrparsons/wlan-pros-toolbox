@@ -46,6 +46,8 @@
 
 import 'dart:convert';
 
+import '../../data/search_match.dart';
+
 /// Cost tier of a resource, as published in the dataset.
 enum ResourceCost { free, mixed, paid, unknown }
 
@@ -409,12 +411,12 @@ class EducationalResourcesService {
 /// find the same entries.
 bool resourceMatches(EducationalResource e, String lowercaseQuery) {
   final String q = lowercaseQuery;
-  if (e.title.toLowerCase().contains(q)) return true;
-  if (e.summary.toLowerCase().contains(q)) return true;
-  if (e.description.toLowerCase().contains(q)) return true;
-  if (e.topic.toLowerCase().contains(q)) return true;
+  if (searchTextContains(e.title, q)) return true;
+  if (searchTextContains(e.summary, q)) return true;
+  if (searchTextContains(e.description, q)) return true;
+  if (searchTextContains(e.topic, q)) return true;
   for (final String tag in e.tags) {
-    if (tag.toLowerCase().contains(q)) return true;
+    if (searchTextContains(tag, q)) return true;
   }
   return false;
 }

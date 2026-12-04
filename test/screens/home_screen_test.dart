@@ -160,8 +160,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Search all tools…'), findsOneWidget);
-      await tester.tap(find.text('Search all tools…'));
+      expect(find.text('Search the Toolbox…'), findsOneWidget);
+      await tester.tap(find.text('Search the Toolbox…'));
       await tester.pumpAndSettle();
       expect(pushedSearch, isTrue);
     });
@@ -183,7 +183,7 @@ void main() {
         find.text('Check My Connection'),
       ).dy;
       final double search = tester.getTopLeft(
-        find.text('Search all tools…'),
+        find.text('Search the Toolbox…'),
       ).dy;
       final double guide = tester.getTopLeft(
         find.text('How this app works'),

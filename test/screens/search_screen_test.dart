@@ -7,13 +7,19 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/favorites/my_tools_item.dart';
+import 'package:wlan_pros_toolbox/screens/guides/guide_reader_screen.dart';
 import 'package:wlan_pros_toolbox/screens/search_screen.dart';
 import 'package:wlan_pros_toolbox/screens/tools/educational/educational_resource_detail_screen.dart';
+import 'package:wlan_pros_toolbox/screens/tools/educational/educational_resources_screen.dart'
+    show kEducationalResourcesAsset;
 import 'package:wlan_pros_toolbox/screens/tools/reference/wifi_glossary_screen.dart';
 import 'package:wlan_pros_toolbox/services/educational/educational_resources_service.dart';
 import 'package:wlan_pros_toolbox/services/glossary/glossary_service.dart';
+import 'package:wlan_pros_toolbox/services/help/tool_help.dart';
+import 'package:wlan_pros_toolbox/services/help/tool_help_loader.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/widgets/content_type_chip.dart';
 import 'package:wlan_pros_toolbox/widgets/tool_row.dart';
@@ -57,7 +63,10 @@ void main() {
   testWidgets('empty query shows the start-typing hint', (tester) async {
     await tester.pumpWidget(_harness());
     await tester.pump();
-    expect(find.text('Start typing to search all tools'), findsOneWidget);
+    expect(
+      find.text('Start typing to search the whole Toolbox'),
+      findsOneWidget,
+    );
     expect(find.byType(ToolRow), findsNothing);
   });
 
@@ -88,7 +97,10 @@ void main() {
     await tester.pumpWidget(_harness());
     await tester.enterText(find.byType(TextField), 'zzzznotarealterm');
     await tester.pump();
-    expect(find.textContaining('No tools match'), findsOneWidget);
+    expect(
+      find.textContaining('Nothing in the Toolbox matches'),
+      findsOneWidget,
+    );
     expect(find.byType(ToolRow), findsNothing);
   });
 
@@ -239,6 +251,141 @@ void main() {
         find.byType(WifiGlossaryScreen),
       );
       expect(screen.initialQuery, 'Bufferbloat');
+    });
+  });
+
+  group('The whole Toolbox in the main search (4 DEC 2026)', () {
+    final GlossaryService auth = GlossaryService.fromJson(
+      File('assets/data/wifi_auth_glossary.json').readAsStringSync(),
+    );
+    final String guide = File('assets/guides/user-guide.md').readAsStringSync();
+    Widget harness() => MaterialApp(
+      theme: AppTheme.dark(),
+      home: SearchScreen(authGlossary: auth, guideMarkdown: guide),
+    );
+
+    testWidgets('the field and the hint say the search covers the Toolbox', (
+      tester,
+    ) async {
+      await tester.pumpWidget(harness());
+      final TextField field = tester.widget(find.byType(TextField));
+      expect(field.decoration?.hintText, kSearchHint);
+      expect(kSearchHint, 'Search the Toolbox…');
+    });
+
+    testWidgets('an Authentication Glossary term is listed and opens that '
+        'glossary filtered to it', (tester) async {
+      await tester.pumpWidget(harness());
+      await tester.enterText(find.byType(TextField), 'eap-tls');
+      await tester.pump();
+
+      final Finder row = find.byWidgetPredicate(
+        (Widget w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              'search-auth-glossary-',
+            ),
+      );
+      expect(row, findsWidgets);
+      expect(
+        find.descendant(
+          of: row.first,
+          matching: find.text('Wi-Fi Authentication Glossary'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(row.first);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final WifiGlossaryScreen screen = tester.widget(
+        find.byType(WifiGlossaryScreen),
+      );
+      expect(screen.assetPath, kWifiAuthGlossaryAsset);
+      expect(screen.title, 'Wi-Fi Authentication Glossary');
+      expect(screen.initialQuery, isNotEmpty);
+    });
+
+    testWidgets('a User Guide section is listed and opens the guide at that '
+        'section', (tester) async {
+      await tester.pumpWidget(harness());
+      await tester.enterText(find.byType(TextField), 'roads');
+      await tester.pump();
+
+      final Finder row = find.byKey(
+        const ValueKey<String>('search-guide-Think of it as roads'),
+      );
+      expect(row, findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.text(kUserGuideLabel)),
+        findsOneWidget,
+      );
+      await tester.tap(row);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final GuideReaderScreen screen = tester.widget(
+        find.byType(GuideReaderScreen),
+      );
+      expect(screen.assetPath, kUserGuideAsset);
+      expect(screen.initialHeadingAnchor, 'Think of it as roads');
+    });
+
+    testWidgets('"field manual" lists the manual and opens it', (tester) async {
+      await tester.pumpWidget(harness());
+      await tester.enterText(find.byType(TextField), 'field manual');
+      await tester.pump();
+      final Finder row = find.byKey(
+        const ValueKey<String>('search-guide-Field Manual'),
+      );
+      expect(row, findsOneWidget);
+      await tester.tap(row);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final GuideReaderScreen screen = tester.widget(
+        find.byType(GuideReaderScreen),
+      );
+      expect(screen.assetPath, kFieldManualAsset);
+      expect(screen.title, 'Field Manual');
+    });
+
+    testWidgets('a tool found only in its help text says "matches in help"', (
+      tester,
+    ) async {
+      ToolHelpLoader.debugSetStore(
+        ToolHelpStore.fromJson(
+          File('assets/help/tool_help.json').readAsStringSync(),
+        ),
+      );
+      addTearDown(() => ToolHelpLoader.debugSetStore(null));
+      await tester.pumpWidget(harness());
+      await tester.enterText(find.byType(TextField), 'arrl');
+      await tester.pump();
+      expect(find.text('matches in help'), findsWidgets);
+    });
+
+    testWidgets('a failed start-up read of the resources is retried here, '
+        'so they are still searchable', (tester) async {
+      MyToolsResources.instance.reset();
+      addTearDown(MyToolsResources.instance.reset);
+      // The bundle caches its first read of an asset, and an earlier test in
+      // this file may have started that read inside its own fake clock.
+      rootBundle.evict(kEducationalResourcesAsset);
+      await tester.pumpWidget(harness());
+      // Let the asset read started in initState finish.
+      for (int i = 0; i < 5 && !MyToolsResources.instance.isLoaded; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pump();
+      }
+      expect(MyToolsResources.instance.isLoaded, isTrue);
+      await tester.enterText(find.byType(TextField), 'waveform bufferbloat');
+      await tester.pump();
+      expect(
+        find.byKey(
+          const ValueKey<String>('search-resource-waveform-bufferbloat-test'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

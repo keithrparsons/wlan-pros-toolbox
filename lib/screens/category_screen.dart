@@ -764,7 +764,7 @@ class _NoMatchState extends StatelessWidget {
                 context,
               ).pushNamed(AppRouter.search, arguments: query),
               icon: const Icon(Icons.search),
-              label: const Text('Search all tools'),
+              label: const Text('Search the whole Toolbox'),
             ),
           ],
         ],

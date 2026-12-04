@@ -96,7 +96,7 @@ void main() {
           .dy;
       final double sectionTop = tester.getTopLeft(_section).dy;
       final double searchTop = tester
-          .getTopLeft(find.text('Search all tools…'))
+          .getTopLeft(find.text('Search the Toolbox…'))
           .dy;
       expect(sectionTop, greaterThan(heroBottom));
       expect(searchTop, greaterThan(tester.getBottomLeft(_section).dy));
