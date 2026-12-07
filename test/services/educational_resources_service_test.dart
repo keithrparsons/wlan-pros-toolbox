@@ -199,7 +199,7 @@ void main() {
   });
 
   group('real bundled asset', () {
-    test('parses the 51 curated entries into the 7 topic groups', () {
+    test('parses the 52 curated entries into the 7 topic groups', () {
       // Load the actual bundled JSON from disk (not via rootBundle, so no
       // Flutter binding is needed) and prove the production dataset is healthy.
       // Curated 2026-06-04: independent-author/community materials only; the
@@ -241,7 +241,10 @@ void main() {
       // (47 -> 48). Victor gave explicit permission the same day. 2026-09-24:
       // added three bufferbloat entries under the existing "Tools and
       // utilities" topic (48 -> 51): bufferbloat.net, the LibreQoS Bufferbloat
-      // Test, and the Waveform Bufferbloat Test.
+      // Test, and the Waveform Bufferbloat Test. 2026-12-07: added R David
+      // Paine III's WD-Wireless-Tools under the existing "Tools and
+      // utilities" topic (51 -> 52), Keith 7 DEC: "Yes - List it on the
+      // toolbox as a resource".
       //
       // THIS ASSERTION WENT RED ON 2026-09-15 AND NOBODY SAW IT. The entry
       // landed, the count moved to 48, and this test still said 47 -- but
@@ -255,7 +258,7 @@ void main() {
 
       final EducationalResourcesService real =
           EducationalResourcesService.fromJson(raw);
-      expect(real.count, 51);
+      expect(real.count, 52);
 
       final List<ResourceGroup> groups = real.grouped();
       expect(groups.length, 7);
@@ -279,15 +282,34 @@ void main() {
         reason: 'megavendor/product docs were removed per Keith 2026-06-04',
       );
 
-      // Every entry lands in exactly one group; counts sum to 51.
+      // Every entry lands in exactly one group; counts sum to 52.
       final int sum = groups.fold<int>(
           0, (int acc, ResourceGroup g) => acc + g.count);
-      expect(sum, 51);
+      expect(sum, 52);
 
       // _meta.count agrees with the parsed entry count (data-integrity guard).
       final Map<String, dynamic> decoded =
           jsonDecode(raw) as Map<String, dynamic>;
-      expect((decoded['_meta'] as Map<String, dynamic>)['count'], 51);
+      expect((decoded['_meta'] as Map<String, dynamic>)['count'], 52);
+    });
+
+    // Keith 7 DEC 2026: "Yes - List it on the toolbox as a resource". A link
+    // to an outside project only: no code from it is in the app.
+    test('lists WD-Wireless-Tools under Tools and utilities with its link', () {
+      final EducationalResourcesService real =
+          EducationalResourcesService.fromJson(
+              File('assets/data/educational_resources.json')
+                  .readAsStringSync());
+
+      final EducationalResource? e = real.byId('wd-wireless-tools');
+      expect(e, isNotNull, reason: 'wd-wireless-tools missing from the asset');
+      expect(e!.title, 'WD-Wireless-Tools');
+      expect(e.url, 'https://github.com/WeirDave/WD-Wireless-Tools');
+      expect(e.topic, 'Tools and utilities');
+      expect(e.cost, ResourceCost.free);
+      expect(e.summary,
+          'Free tools that speed up Ekahau project chores: wall types, floor '
+          'plan cropping, AP labels, installer reports.');
     });
 
     // 2026-08-09, part one: outreach was complete for everything shipped
@@ -356,8 +378,9 @@ void main() {
                 e.approval == ResourceApproval.notRequired)
             .length,
         // 17 = 14 + the three bufferbloat entries of 2026-09-24, none of
-        // which needed permission.
-        17,
+        // which needed permission. 18 = 17 + WD-Wireless-Tools of
+        // 2026-12-07, a public MIT-licensed project listed by link only.
+        18,
       );
     });
 
