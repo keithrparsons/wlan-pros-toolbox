@@ -310,6 +310,10 @@ void main() {
       expect(e.summary,
           'Free tools that speed up Ekahau project chores: wall types, floor '
           'plan cropping, AP labels, installer reports.');
+      // Its Cloud Manager signs in with the browser's Ekahau session cookies
+      // and calls endpoints Ekahau does not publish, and it is the one tool
+      // that goes online. The review left it out and Keith accepted that.
+      expect(e.description, isNot(contains('Ekahau Cloud')));
     });
 
     // 2026-08-09, part one: outreach was complete for everything shipped
