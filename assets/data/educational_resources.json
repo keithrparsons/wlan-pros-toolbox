@@ -2,8 +2,8 @@
   "_meta": {
     "title": "Educational Resources",
     "attribution": "Inspired by wlan-talks.net by Victor Gatuna",
-    "last_updated": "2026-09-24",
-    "count": 51,
+    "last_updated": "2026-12-07",
+    "count": 52,
     "topics": [
       "Tools and utilities",
       "Conference and talk archives",
@@ -918,6 +918,23 @@
         "latency",
         "bufferbloat",
         "speed-test"
+      ],
+      "approval": "not_required"
+    },
+    {
+      "id": "wd-wireless-tools",
+      "title": "WD-Wireless-Tools",
+      "summary": "Free tools that speed up Ekahau project chores: wall types, floor plan cropping, AP labels, installer reports.",
+      "description": "WD-Wireless-Tools, by R David Paine III, is a suite of small utilities for the repetitive work around an Ekahau project. It remaps wall types, crops floor plans, converts scale, labels access points, and builds installer-ready reports. It runs on your own Windows or Mac computer from a small local Python server and opens in your normal browser, so your client files stay on your machine. You need Python 3.11 or later to run it. It is open source under the MIT license and free.",
+      "url": "https://github.com/WeirDave/WD-Wireless-Tools",
+      "topic": "Tools and utilities",
+      "cost": "free",
+      "level": "intermediate",
+      "tags": [
+        "tool",
+        "design",
+        "ekahau",
+        "independent"
       ],
       "approval": "not_required"
     }

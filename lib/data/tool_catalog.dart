@@ -2454,7 +2454,9 @@ const List<ToolCategory> _kAllToolCategories = <ToolCategory>[
     // 53 = 66 - 13. The 11 PDF cards and the two lessons moved to Wi-Fi
     // Classroom on 2026-09-26, leaving 1 in-app reference (Ham Radio Study
     // Resources) + the Field Manual + 51 online resources.
-    countLabelOverride: '53',
+    // 54 = 53 + 1. WD-Wireless-Tools listed 2026-12-07 under Tools and
+    // utilities, 'not_required' (public MIT project, linked only).
+    countLabelOverride: '54',
     tools: <ToolEntry>[
       // Ham Radio Study Resources (2026-06-28) — an in-app reference tile (like
       // Antenna Fundamentals): the vetted study-materials list (hamstudy.org,
