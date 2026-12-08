@@ -1,16 +1,16 @@
-// Nearby AP Scan (H3) — wired for Android and macOS.
+// Nearby AP Scan (H3) — wired for Android, macOS and Windows.
 //
 // Lists the access points visible to a Wi-Fi scan and draws a simple
 // channel-occupancy bar per band. The data comes from the
 // `com.wlanpros.toolbox/ap_scan` method channel: MainActivity.kt →
 // WifiManager.getScanResults() on Android, ApScanChannel.swift → CoreWLAN
-// scanForNetworks on macOS. ONE channel name, ONE payload shape, ONE Dart model.
+// scanForNetworks on macOS. Windows has no channel: ApScanService reads the
+// Native Wifi BSS list over dart:ffi and builds the SAME payload shape, so there
+// is still ONE Dart model.
 //
 // Per-platform reality (GL-005 honesty): iOS blocks nearby-AP scanning at the OS
-// level (no public scan API). Windows CAN enumerate nearby APs through its
-// Native Wifi API (WlanGetNetworkBssList), but that path is unverified on real
-// hardware and stays dark — so the unavailable state says so honestly instead of
-// implying only Apple restricts it. This screen guards itself: on an unwired
+// level (no public scan API). Linux is not wired. This screen guards itself: on
+// an unwired
 // platform it renders an honest per-platform unavailable state instead of
 // touching the channel (GL-008), with copy chosen from
 // ApScanService.platformStatus.
@@ -49,7 +49,8 @@
 // the one lie this app must never tell ([[feedback_app_blames_the_wifi]]).
 //
 // States (SOP-007 §5):
-//   * unsupported (iOS / Windows / Linux / web) -> honest per-platform state.
+//   * unsupported (iOS / Linux / web not served from a WLAN Pi) -> honest
+//     per-platform state.
 //   * loading  -> labeled spinner (announced via liveRegion) on first scan.
 //   * empty    -> Wi-Fi-off card, Location-gate card, or "no networks found".
 //   * error    -> channel-error card + Retry.
@@ -103,7 +104,7 @@ enum _GrantPhase {
   settling,
 }
 
-/// The Nearby AP Scan tool screen (Android and macOS).
+/// The Nearby AP Scan tool screen (Android, macOS and Windows).
 class ApScanScreen extends StatefulWidget {
   const ApScanScreen({
     super.key,
@@ -666,15 +667,15 @@ class _ApScanScreenState extends State<ApScanScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// Unwired-platform state (off Android / macOS guard)
+// Unwired-platform state (off Android / macOS / Windows guard)
 // ---------------------------------------------------------------------------
 
 /// Honest per-platform unavailable state for the nearby-AP scan.
 ///
-/// The scan is wired for Android and macOS. This card explains WHY it isn't
-/// running here without overstating the reason: iOS blocks it at the OS level,
-/// whereas Windows (Native Wifi) can do it but the path isn't wired into this
-/// tool yet. Copy is chosen from [ApScanPlatformStatus].
+/// The scan is wired for Android, macOS and Windows. This card explains WHY it
+/// isn't running here without overstating the reason: iOS blocks it at the OS
+/// level; anywhere else it is simply not wired. Copy is chosen from
+/// [ApScanPlatformStatus].
 class _ScanUnavailable extends StatelessWidget {
   const _ScanUnavailable({required this.status});
 

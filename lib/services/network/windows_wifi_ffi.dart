@@ -429,17 +429,12 @@ class WifiBssCandidate {
 /// rows — the SAME row shape the Android and macOS channels return, so the
 /// existing `ScannedAp` model would consume them unchanged.
 ///
-/// DARK PATH, BUT NO LONGER AN UNTESTED ONE. This mapper and
-/// [enumerateNearbyBssFromNativeWifi] complete the Windows nearby-AP
-/// enumeration, and Windows is still deliberately NOT a supported platform in
-/// `ApScanService.isSupportedPlatform`, so the Nearby AP Scan tool stays out of
-/// the Windows catalog and nothing calls this at runtime.
-///
-/// The "never executed" half of that is now FALSE and was corrected 2026-09-16:
-/// both were run against a real wlanapi.dll and a real Intel BE200 NIC and
-/// returned correct rows across 2.4, 5 and 6 GHz, connected and disconnected.
-/// What still keeps it dark is FRESHNESS, not correctness: see the WlanScan
-/// note on [enumerateNearbyBssFromNativeWifi].
+/// LIVE. This mapper and [enumerateNearbyBssFromNativeWifi] are the Windows
+/// nearby-AP enumeration behind Nearby AP Scan (Windows joined
+/// `ApScanService.wiredPlatforms` on 2026-09-06). Both were run against a real
+/// wlanapi.dll and a real Intel BE200 NIC on 2026-09-16 and returned correct
+/// rows across 2.4, 5 and 6 GHz, connected and disconnected. FRESHNESS is still
+/// open: see the WlanScan note on [enumerateNearbyBssFromNativeWifi].
 ///
 /// Pure and unit-testable off Windows: it takes plain [WifiBssCandidate] values,
 /// not win32 structs. Channel and band are resolved through the proven
@@ -614,11 +609,8 @@ int? _queryOperatingChannel(int handle, Pointer<GUID> guidPtr) {
 /// Enumerates EVERY nearby BSS the first wireless interface can see, as the
 /// `com.wlanpros.toolbox/ap_scan` payload the shared `ApScanSnapshot` consumes.
 ///
-/// DARK PATH — NOT LIVE. Windows is deliberately excluded from
-/// `ApScanService.isSupportedPlatform` and from `kNativeScanPlatforms`, so the
-/// Nearby AP Scan tool does not appear on Windows and nothing calls this at
-/// runtime. It exists so the enumeration is written and reviewable, ready to be
-/// switched on AFTER it is executed against real hardware.
+/// LIVE: Nearby AP Scan calls this on Windows through
+/// `WindowsWifiReader.scanNearbyBss`.
 ///
 /// EXECUTED ON REAL HARDWARE 2026-09-16, and most of the list below is now
 /// settled. Framework laptop, Intel BE200 Wi-Fi 7:

@@ -17,7 +17,7 @@ There are five categories in home-grid order: Test Network, Networking Tools, Ca
 
 A tool's `id` is the join key across the whole app. The same string backs the route argument, the per-tool icon and concept-graphic asset lookups (`assets/tool-icons/<id>.svg`, `assets/tool-graphics/<id>.svg`), the help entry (`tool_help.json` keyed by id), and the tests. Titles get renamed; **ids never do**. Search keywords live separately in `lib/data/tool_keywords.dart` and are merged into the catalog at build time, so the search vocabulary can be edited without touching catalog structure.
 
-The catalog builder applies platform filtering: `androidOnly` tools (for example `nearby-ap-scan`) are dropped from navigation and search on non-Android native targets, and a separate list marks tools that show a web-unavailable warning on the web build.
+The catalog builder applies platform filtering: `nativeScanOnly` tools (for example `nearby-ap-scan`) are dropped from navigation and search on native targets outside `ApScanService.wiredPlatforms` (Android, macOS, Windows), and a separate list marks tools that show a web-unavailable warning on the web build.
 
 ### The router
 

@@ -428,8 +428,8 @@ class ApScanSnapshot {
 /// Why a nearby-AP scan could not run.
 enum ApScanUnavailableReason {
   /// This build has no wired nearby-AP scan for the current platform. iOS blocks
-  /// it at the OS level (no scan API); Windows CAN scan but that path is not
-  /// wired into this tool yet. Android and macOS are wired.
+  /// it at the OS level (no scan API); Linux is not wired. Android, macOS and
+  /// Windows are wired.
   unsupportedPlatform,
 
   /// The native channel returned an error or a null payload.
@@ -441,7 +441,7 @@ enum ApScanUnavailableReason {
 /// Drives honest per-platform copy in the UI. This is about what THIS tool has
 /// wired up today, not a permanent claim about each OS's capabilities.
 enum ApScanPlatformStatus {
-  /// The scan is wired and runs here (Android and macOS).
+  /// The scan is wired and runs here (Android, macOS and Windows).
   supported,
 
   /// iOS blocks nearby-AP scanning at the OS level — there is no public scan
@@ -473,12 +473,10 @@ class ApScanUnavailable implements Exception {
 /// Wired for Android, macOS and Windows: [isSupportedPlatform] is true on all
 /// three and [scan]
 /// throws [ApScanUnavailable] everywhere else rather than fabricating a list.
-/// Both platforms answer on the SAME channel name with the SAME payload shape,
-/// so this service has no per-platform branch in its mapping. iOS blocks
-/// nearby-AP scanning at the OS level (no scan API). Windows CAN enumerate
-/// nearby APs (`WlanGetNetworkBssList`), but that path is deliberately NOT
-/// wired on Windows since 2026-09-06, once its Native Wifi path was executed
-/// against real hardware.
+/// Android and macOS answer on the SAME channel; Windows reads the Native Wifi
+/// BSS list over dart:ffi (see [_windowsScan]). All three produce the SAME
+/// payload shape, so the mapping has no per-platform branch. iOS blocks
+/// nearby-AP scanning at the OS level (no scan API).
 /// [platformStatus] reports which case applies so the UI can show honest
 /// per-platform copy.
 ///
@@ -630,8 +628,8 @@ class ApScanService {
     }
   }
 
-  /// Whether this platform supports a nearby-AP scan. Android and macOS
-  /// natively, OR any browser served from a WLAN Pi (the scan runs on the Pi's
+  /// Whether this platform supports a nearby-AP scan. Android, macOS and
+  /// Windows natively, OR any browser served from a WLAN Pi (the scan runs on the Pi's
   /// radio).
   bool get isSupportedPlatform =>
       _piBacked || (!kIsWeb && wiredPlatforms.contains(_platform));

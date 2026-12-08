@@ -127,16 +127,12 @@ class WindowsWifiReader {
   /// — the same row shape the Android and macOS channels return, so the shared
   /// `ScannedAp` model would consume them unchanged.
   ///
-  /// DARK PATH — NOT LIVE, by explicit decision. Windows is excluded from
-  /// `ApScanService.isSupportedPlatform` and from `kNativeScanPlatforms`, so the
-  /// Nearby AP Scan tool does not appear on Windows and nothing calls this. It
-  /// is written and reviewable, waiting on real-hardware verification.
+  /// LIVE since 2026-09-06: this is the default Windows scan behind
+  /// `ApScanService`, so Nearby AP Scan appears and runs on Windows.
   ///
-  /// TODO(windows-verify): see [enumerateNearbyBssFromNativeWifi] for the exact
-  /// list of claims that have never been executed, including whether the driver
-  /// BSS list is stale without a preceding `WlanScan`. Do NOT add Windows to
-  /// the supported platforms until those are confirmed on real hardware
-  /// ([[feedback_gate_until_clean]]).
+  /// TODO(windows-verify): see [enumerateNearbyBssFromNativeWifi] for what is
+  /// still unverified, including whether the driver BSS list is stale without a
+  /// preceding `WlanScan`.
   Future<List<Map<String, Object?>>> scanNearbyBss() async {
     if (!_isWindows) {
       throw const WifiInfoUnavailable(

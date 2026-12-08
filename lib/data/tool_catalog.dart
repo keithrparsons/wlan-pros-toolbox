@@ -215,7 +215,7 @@ class ToolCategory {
 ///
 /// WEB-ONLY. This set is consulted exclusively through [toolUnavailableOnWeb],
 /// which short-circuits to `false` off web, so native iOS/macOS/Android tile
-/// behavior (incl. nearby-ap-scan staying hidden natively on Apple platforms)
+/// behavior (incl. nearby-ap-scan staying hidden natively on iOS and Linux)
 /// is byte-for-byte unchanged.
 const Set<String> kWebUnavailableToolIds = <String>{
   // Test Network — live Wi-Fi / internet / cellular diagnostics.
@@ -240,7 +240,7 @@ const Set<String> kWebUnavailableToolIds = <String>{
   'ping-plotter', // sustained socket ping
   'ping-sweep', // subnet TCP-probe sweep
   'network-discovery', // LAN host + service scan
-  'nearby-ap-scan', // Android Wi-Fi scan API (also hidden natively off Android)
+  'nearby-ap-scan', // native Wi-Fi scan; scans on web only from a WLAN Pi
   'traceroute', // OS traceroute path
   'mobile-traceroute', // ICMP TTL-walk
   'ssl-inspect', // raw outbound TLS socket
@@ -598,16 +598,13 @@ const List<ToolCategory> _kAllToolCategories = <ToolCategory>[
         isLive: true,
         subgroup: 'Discovery & Scanning',
       ),
-      // Nearby AP Scan — wired for Android and macOS. Lists nearby Wi-Fi access
-      // points (SSID, BSSID, channel, band, RSSI) via the Android Wi-Fi scan API
-      // and the macOS CoreWLAN scan, both behind one method channel and one Dart
-      // model. Gated via `nativeScanOnly` and dropped from the catalog on every
-      // other native platform (see [_buildCatalog]). Per-platform reality: iOS
-      // blocks nearby-AP scanning at the OS level; Windows IS capable via its
-      // Native Wifi API (WlanGetNetworkBssList already fetches every BSS) but
-      // that path is written-not-verified on real hardware, so it stays dark
-      // and the tool is dropped there. No asset resolver — the screen reads a
-      // native MethodChannel through ApScanService.
+      // Nearby AP Scan — wired for Android, macOS and Windows. Lists nearby
+      // Wi-Fi access points (SSID, BSSID, channel, band, RSSI) via the Android
+      // Wi-Fi scan API, the macOS CoreWLAN scan and the Windows Native Wifi BSS
+      // list, all mapped to one Dart model. Gated via `nativeScanOnly` and
+      // dropped from the catalog on every other native platform (see
+      // [_buildCatalog]); iOS blocks nearby-AP scanning at the OS level. No
+      // asset resolver — the screen reads the scan through ApScanService.
       ToolEntry(
         id: 'nearby-ap-scan',
         title: 'Nearby AP Scan',
