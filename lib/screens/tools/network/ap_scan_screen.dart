@@ -10,9 +10,8 @@
 //
 // Per-platform reality (GL-005 honesty): iOS blocks nearby-AP scanning at the OS
 // level (no public scan API). Linux is not wired. This screen guards itself: on
-// an unwired
-// platform it renders an honest per-platform unavailable state instead of
-// touching the channel (GL-008), with copy chosen from
+// an unwired platform it renders an honest per-platform unavailable state
+// instead of touching the channel (GL-008), with copy chosen from
 // ApScanService.platformStatus.
 //
 // HONESTY (GL-005 / GL-008): the scan exposes CLEAN fields only — SSID, BSSID,

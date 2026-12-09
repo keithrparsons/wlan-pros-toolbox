@@ -214,9 +214,9 @@ class ToolCategory {
 ///     Classroom tool.
 ///
 /// WEB-ONLY. This set is consulted exclusively through [toolUnavailableOnWeb],
-/// which short-circuits to `false` off web, so native iOS/macOS/Android tile
-/// behavior (incl. nearby-ap-scan staying hidden natively on iOS and Linux)
-/// is byte-for-byte unchanged.
+/// which short-circuits to `false` off web, so native tile behavior on every
+/// platform (incl. nearby-ap-scan staying hidden natively on iOS and Linux) is
+/// byte-for-byte unchanged.
 const Set<String> kWebUnavailableToolIds = <String>{
   // Test Network — live Wi-Fi / internet / cellular diagnostics.
   'net-quality', // socket throughput/latency probes
