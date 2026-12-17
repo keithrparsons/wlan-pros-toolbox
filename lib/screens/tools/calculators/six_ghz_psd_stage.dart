@@ -669,8 +669,6 @@ class SixGhzPsdStage extends StatelessWidget {
             onChanged: model.classes.isEmpty
                 ? null
                 : (double v) => model.setWidthIndex(v.round()),
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: '${model.widthMHz} MHz',
             semanticFormatterCallback: (double v) =>
                 'Channel width ${SixGhzPsdMath.widthsMHz[v.round().clamp(0, SixGhzPsdMath.widthsMHz.length - 1)]} MHz',

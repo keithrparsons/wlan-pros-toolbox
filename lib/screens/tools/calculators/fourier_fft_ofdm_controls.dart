@@ -215,8 +215,6 @@ class _SubcarriersCard extends StatelessWidget {
               max: (on.length - 1).toDouble(),
               divisions: on.length - 1,
               onChanged: (double v) => o.setHighlight(on[_at(v, on)]),
-              activeColor: colors.primary,
-              inactiveColor: colors.borderStrong,
               semanticFormatterCallback: (double v) =>
                   'Highlighted subcarrier ${fmtK(on[_at(v, on)])}',
             ),
@@ -639,8 +637,6 @@ class _PresenterOfdmCard extends StatelessWidget {
               divisions: on.length - 1,
               onChanged: (double v) =>
                   o.setHighlight(on[v.round().clamp(0, on.length - 1)]),
-              activeColor: colors.primary,
-              inactiveColor: colors.borderStrong,
               semanticFormatterCallback: (double v) =>
                   'Highlighted subcarrier '
                   '${fmtK(on[v.round().clamp(0, on.length - 1)])}',

@@ -157,8 +157,6 @@ class BodyLossStage extends StatelessWidget {
             max: BlConfig.floorWidthM - 0.3,
             divisions: 97,
             onChanged: controller.setHolderX,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label:
                 '${BlFormat.dist(c.distanceM, UnitSystemScope.systemOf(context))} from the AP',
             semanticFormatterCallback: (double v) =>

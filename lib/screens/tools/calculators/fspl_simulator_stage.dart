@@ -331,8 +331,6 @@ class FsplStage extends StatelessWidget {
                       ? null
                       : (double v) =>
                             model.setCursor(math.pow(10, v).toDouble()),
-                  activeColor: colors.primary,
-                  inactiveColor: colors.disabledFill,
                   label: model.dist(model.cursorM),
                   semanticFormatterCallback: (double v) =>
                       'Cursor distance ${model.dist(math.pow(10, v).toDouble())}',
@@ -345,8 +343,6 @@ class FsplStage extends StatelessWidget {
                   onChanged: model.bands.isEmpty
                       ? null
                       : (double v) => model.setCursor(f.distToMetres(v)),
-                  activeColor: colors.primary,
-                  inactiveColor: colors.disabledFill,
                   label: model.dist(model.cursorM),
                   semanticFormatterCallback: (double v) =>
                       'Cursor distance ${model.dist(f.distToMetres(v))}',

@@ -320,8 +320,6 @@ class _FloorCard extends StatelessWidget {
             max: (controller.stepCount - 1).toDouble(),
             divisions: controller.stepCount - 1,
             onChanged: (double v) => controller.index = v.round(),
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             semanticFormatterCallback: (double v) =>
                 'Client ${_bsLenSpoken(context, pos[v.round()])} from the AP',
           ),

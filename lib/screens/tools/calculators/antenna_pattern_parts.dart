@@ -191,8 +191,6 @@ class PatternSlider extends StatelessWidget {
           max: max,
           divisions: divisions,
           onChanged: onChanged,
-          activeColor: colors.primary,
-          inactiveColor: colors.borderStrong,
           semanticFormatterCallback: (double v) => '$label ${semanticValue(v)}',
         ),
       ],

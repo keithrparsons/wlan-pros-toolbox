@@ -829,7 +829,6 @@ class _HearFrequencyScreenState extends State<HearFrequencyScreen>
               Switch(
                 value: _showKeyMath,
                 onChanged: (bool v) => setState(() => _showKeyMath = v),
-                activeThumbColor: colors.primary,
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
@@ -1076,8 +1075,6 @@ class _HearFrequencyScreenState extends State<HearFrequencyScreen>
           Slider(
             value: _volume,
             onChanged: _onVolumeChanged,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: '${(_volume * 100).round()}%',
             semanticFormatterCallback: (double v) =>
                 'Volume ${(v * 100).round()} percent',

@@ -534,6 +534,57 @@ class AppTheme {
         ),
       ),
 
+      // Sliders — ink, never lime (GL-003 §8.10). The unfilled track is the
+      // §8.9 3:1 boundary: Material's default is #333333 on dark and
+      // near-white on light. Ticks are notches cut in the track. Spec:
+      // Deliverables/2026-12-16-pro-not-vibe-coded, SLIDER-SWITCH-SPEC.
+      sliderTheme: SliderThemeData(
+        activeTrackColor: c.textPrimary,
+        inactiveTrackColor: c.borderStrong,
+        thumbColor: c.textPrimary,
+        overlayColor: c.textPrimary.withValues(alpha: 0.10),
+        activeTickMarkColor: c.surface1,
+        inactiveTickMarkColor: c.surface1,
+        disabledActiveTrackColor: c.textDisabled,
+        disabledInactiveTrackColor: c.disabledFill,
+        disabledThumbColor: c.textDisabled,
+        disabledActiveTickMarkColor: c.surface1,
+        disabledInactiveTickMarkColor: c.surface1,
+        valueIndicatorColor: c.textPrimary,
+        valueIndicatorTextStyle: textTheme.labelLarge?.copyWith(
+          color: c.surface1,
+        ),
+      ),
+
+      // Switches — the one control lime reaches (§8.10), on a track that
+      // clears 3:1: textAccent holds GL-003's switchOn values today (#A1CC3A
+      // dark, #5A7A1C light), where the fill-only light lime is 1.87:1 on
+      // white. Off is outlined (§8.1); overlays are neutral (§8.3); the
+      // disabled outline keeps left and right readable.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return c.textDisabled;
+          if (states.contains(WidgetState.selected)) return c.surface1;
+          return c.textTertiary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return c.disabledFill;
+          if (states.contains(WidgetState.selected)) return c.textAccent;
+          return c.inputFill;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return c.textDisabled;
+          if (states.contains(WidgetState.selected)) return c.textAccent;
+          return c.borderStrong;
+        }),
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.pressed)) {
+            return c.textPrimary.withValues(alpha: 0.10);
+          }
+          return c.textPrimary.withValues(alpha: 0.06);
+        }),
+      ),
+
       visualDensity: VisualDensity.standard,
     );
   }

@@ -96,8 +96,6 @@ class BoxVsHandControls extends StatelessWidget {
         divisions: ((BoxVsHand.maxDistanceM - BoxVsHand.minDistanceM) * 2)
             .round(),
         onChanged: k.setDistance,
-        activeColor: colors.primary,
-        inactiveColor: colors.disabledFill,
         label: dist,
         semanticFormatterCallback: (double v) =>
             'Distance from the router, ${k.length.distSpoken(v)}',

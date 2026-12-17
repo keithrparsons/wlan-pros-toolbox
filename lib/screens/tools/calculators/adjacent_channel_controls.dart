@@ -451,8 +451,6 @@ class AdjacentChannelControls extends StatelessWidget {
           max: max,
           divisions: divisions,
           onChanged: onChanged,
-          activeColor: colors.primary,
-          inactiveColor: colors.disabledFill,
           label: valueText,
           semanticFormatterCallback: semantic,
         ),

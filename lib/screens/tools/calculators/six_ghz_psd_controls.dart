@@ -293,8 +293,6 @@ class SixGhzPsdControls extends StatelessWidget {
           max: max,
           divisions: divisions,
           onChanged: enabled ? onChanged : null,
-          activeColor: colors.primary,
-          inactiveColor: colors.disabledFill,
           label: valueText,
           semanticFormatterCallback: semantic,
         ),

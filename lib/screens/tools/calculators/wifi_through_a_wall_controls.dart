@@ -176,8 +176,6 @@ class _WallSlabControlsState extends State<WallSlabControls> {
         // Whole degrees, rounded here rather than with `divisions`, which
         // would paint 80 tick dots along the track.
         onChanged: (double v) => _emit(c.copyWith(angleDeg: v.roundToDouble())),
-        activeColor: colors.primary,
-        inactiveColor: colors.disabledFill,
         label: '${c.angleDeg.toStringAsFixed(0)} deg',
         semanticFormatterCallback: (double v) =>
             'Angle of arrival ${v.toStringAsFixed(0)} degrees',
@@ -231,8 +229,6 @@ class _WallSlabControlsState extends State<WallSlabControls> {
         // dots), as the angle slider does.
         onChanged: (double v) =>
             _emit(c.copyWith(txPowerDbm: v.roundToDouble())),
-        activeColor: colors.primary,
-        inactiveColor: colors.disabledFill,
         label: '${c.txPowerDbm.toStringAsFixed(0)} dBm',
         semanticFormatterCallback: (double v) =>
             'Tx power ${v.toStringAsFixed(0)} dBm',
@@ -361,8 +357,6 @@ class _WallSlabControlsState extends State<WallSlabControls> {
                 setState(() => _mmError = null);
                 _emit(c.copyWith(thicknessMm: _fromSlider(v)));
               },
-              activeColor: colors.primary,
-              inactiveColor: colors.disabledFill,
               semanticFormatterCallback: (double v) =>
                   'Thickness ${_f.smallSpokenFromMm(_fromSlider(v))}',
             ),

@@ -251,8 +251,6 @@ class UplinkDownlinkStage extends StatelessWidget {
             divisions: 200,
             onChanged: (double v) =>
                 controller.setClientDistance(math.pow(10, v).toDouble()),
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: UdFormat.dist(c.clientDistanceM, controller.units),
             semanticFormatterCallback: (double v) =>
                 'Client distance ${UdFormat.dist(math.pow(10, v).toDouble())}',

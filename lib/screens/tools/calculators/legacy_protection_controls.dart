@@ -1193,7 +1193,6 @@ class LpSwitchRow extends StatelessWidget {
             Switch(
               value: value,
               onChanged: enabled ? onChanged : null,
-              activeThumbColor: colors.primary,
             ),
           ],
         ),

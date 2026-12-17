@@ -176,7 +176,6 @@ class MaUi {
               Switch(
                 value: value,
                 onChanged: onChanged,
-                activeThumbColor: colors.primary,
               ),
             ],
           ),

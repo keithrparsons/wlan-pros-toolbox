@@ -101,8 +101,6 @@ class Wpa2PasswordControls extends StatelessWidget {
         max: WpConfig.maxLength.toDouble(),
         divisions: WpConfig.maxLength - WpConfig.minLength,
         onChanged: (double v) => k.setLength(v.round()),
-        activeColor: colors.primary,
-        inactiveColor: colors.disabledFill,
         label: '${c.length}',
         semanticFormatterCallback: (double v) =>
             'Password length, ${v.round()} characters',

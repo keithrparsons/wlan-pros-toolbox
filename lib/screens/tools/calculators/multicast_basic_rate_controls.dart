@@ -764,8 +764,6 @@ class McSlider extends StatelessWidget {
             max: max,
             divisions: divisions,
             onChanged: onChanged,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             semanticFormatterCallback: semanticValue,
           ),
         ),
@@ -809,7 +807,6 @@ class McSwitchRow extends StatelessWidget {
             Switch(
               value: value,
               onChanged: onChanged,
-              activeThumbColor: colors.primary,
             ),
           ],
         ),

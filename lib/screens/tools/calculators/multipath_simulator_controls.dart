@@ -221,8 +221,6 @@ class _WallCard extends StatelessWidget {
             value: g,
             divisions: 100,
             onChanged: (double v) => c.gammaMagnitude = v,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: g.toStringAsFixed(2),
             semanticFormatterCallback: (double v) =>
                 'Reflection strength ${v.toStringAsFixed(2)}',
@@ -250,8 +248,6 @@ class _WallCard extends StatelessWidget {
                 c.wallDistance = v;
               }
             },
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: _C.len(pos, UnitSystemScope.systemOf(context)),
             semanticFormatterCallback: (double v) => one
                 ? 'Receiver position ${_C.len(v, UnitSystemScope.systemOf(context))}'
@@ -293,8 +289,6 @@ class _ReflectorsCard extends StatelessWidget {
             max: 30,
             divisions: 28,
             onChanged: (double v) => c.reflectorCount = v.round(),
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: '${c.reflectorCount}',
             semanticFormatterCallback: (double v) => '${v.round()} reflectors',
           ),
@@ -359,8 +353,6 @@ class _ReflectorsCard extends StatelessWidget {
             max: 2,
             divisions: 2000,
             onChanged: (double v) => c.antennaX = v,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: _C.len(c.antennaX, UnitSystemScope.systemOf(context)),
             semanticFormatterCallback: (double v) =>
                 'Antenna A position ${_C.len(v, UnitSystemScope.systemOf(context))}',
@@ -377,8 +369,6 @@ class _ReflectorsCard extends StatelessWidget {
             value: c.offsetLambda,
             divisions: 20,
             onChanged: (double v) => c.offsetLambda = v,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: '${c.offsetLambda.toStringAsFixed(2)} λ',
             semanticFormatterCallback: (double v) =>
                 'Antenna B offset ${v.toStringAsFixed(2)} wavelengths',

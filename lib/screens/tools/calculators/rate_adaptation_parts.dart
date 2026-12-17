@@ -118,8 +118,6 @@ class RaSlider extends StatelessWidget {
             max: max,
             divisions: divisions,
             onChanged: onChanged,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             semanticFormatterCallback: semanticValue,
           ),
         ),

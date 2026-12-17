@@ -539,8 +539,6 @@ class SpatialReuseControls extends StatelessWidget {
           max: max,
           divisions: divisions,
           onChanged: onChanged,
-          activeColor: colors.primary,
-          inactiveColor: colors.disabledFill,
           label: fmt(value),
           semanticFormatterCallback: (double x) => '$label ${fmt(x)}',
         ),

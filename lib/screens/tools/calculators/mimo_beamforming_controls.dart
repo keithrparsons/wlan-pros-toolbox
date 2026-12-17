@@ -270,8 +270,6 @@ class _InputsCard extends StatelessWidget {
     max: kMaxAngleDeg,
     divisions: (2 * kMaxAngleDeg).round(),
     onChanged: (double v) => set(v),
-    activeColor: colors.primary,
-    inactiveColor: colors.disabledFill,
     label: _C.deg(value),
     semanticFormatterCallback: (double v) => '$name ${_C.deg(v)}',
   );
@@ -367,8 +365,6 @@ class _InputsCard extends StatelessWidget {
       max: (kSoundingIntervalsMs.length - 1).toDouble(),
       divisions: kSoundingIntervalsMs.length - 1,
       onChanged: c.sounding ? (double v) => c.intervalIndex = v.round() : null,
-      activeColor: colors.primary,
-      inactiveColor: colors.disabledFill,
       label: _C.ms(c.intervalMs),
       semanticFormatterCallback: (double v) =>
           'Sounding interval '

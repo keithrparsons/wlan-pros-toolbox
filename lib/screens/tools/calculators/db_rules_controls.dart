@@ -87,8 +87,6 @@ class DbRulesControls extends StatelessWidget {
         max: DbRules.maxDbm.toDouble(),
         divisions: DbRules.maxDbm - DbRules.minDbm,
         onChanged: k.setDbm,
-        activeColor: colors.primary,
-        inactiveColor: colors.disabledFill,
         label: DbFormat.dbm(k.dbm),
         semanticFormatterCallback: (double v) =>
             'Signal level ${v.round()} dBm, '
