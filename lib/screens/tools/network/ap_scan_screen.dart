@@ -73,6 +73,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../services/network/ap_scan_service.dart';
 import '../../../services/network/wifi_info_service.dart'
@@ -82,6 +83,7 @@ import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_inline_error.dart';
 import '../../../widgets/app_refresh_action.dart';
 import '../../../widgets/app_select.dart';
 import '../labeled_field.dart';
@@ -166,6 +168,10 @@ class _ApScanScreenState extends State<ApScanScreen> {
   /// Where the screen is in the grant handshake. See [_GrantPhase].
   _GrantPhase _grantPhase = _GrantPhase.none;
 
+  /// Why Open Settings failed, shown in the Location card beside the button.
+  /// Cleared on the next attempt and when the card leaves the screen.
+  String? _settingsFailure;
+
   /// Pi-path only: the Pi's scan-capable radios. Empty off the Pi (native /
   /// Netlify) or when the Pi reports fewer than two, so the picker never shows.
   List<PiScanInterface> _scanInterfaces = const <PiScanInterface>[];
@@ -234,6 +240,9 @@ class _ApScanScreenState extends State<ApScanScreen> {
       setState(() {
         _snapshot = snap;
         _loading = false;
+        if (snap.verdict != ApScanVerdict.permissionMissing) {
+          _settingsFailure = null;
+        }
       });
       // The gate card is about to render, and WHICH card it renders depends on
       // the tri-state, not on the boolean inside the snapshot. Read it here so
@@ -348,6 +357,7 @@ class _ApScanScreenState extends State<ApScanScreen> {
   /// The fallback is the manual route, named step by step, because a user who
   /// cannot be taken to the pane still needs to reach it.
   Future<void> _openLocationSettings() async {
+    setState(() => _settingsFailure = null);
     final bool opened = await _service.openLocationSettings();
     if (!mounted || opened) return;
     final String manualPath;
@@ -364,11 +374,13 @@ class _ApScanScreenState extends State<ApScanScreen> {
         manualPath =
             'Open your system settings and allow Location for this app.';
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Could not open the settings page. $manualPath'),
-        duration: const Duration(seconds: 6),
-      ),
+    setState(
+      () => _settingsFailure = 'Could not open the settings page. $manualPath',
+    );
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Could not open the settings page',
+      TextDirection.ltr,
     );
   }
 
@@ -490,6 +502,7 @@ class _ApScanScreenState extends State<ApScanScreen> {
             platformName: _service.platformName,
             onGrant: _loading ? null : _grantLocation,
             onOpenSettings: _openLocationSettings,
+            settingsFailure: _settingsFailure,
           ),
         );
         return children;
@@ -1058,6 +1071,7 @@ class _LocationCard extends StatelessWidget {
     required this.platformName,
     required this.onGrant,
     required this.onOpenSettings,
+    required this.settingsFailure,
   });
 
   /// The tri-state authorization. THE load-bearing input: it decides whether an
@@ -1072,6 +1086,9 @@ class _LocationCard extends StatelessWidget {
   final String? platformName;
   final VoidCallback? onGrant;
   final VoidCallback? onOpenSettings;
+
+  /// Set when Open Settings could not open the pane; shown under the buttons.
+  final String? settingsFailure;
 
   /// Whether the OS can still surface an in-app prompt. `notDetermined` is the
   /// ONLY state where it can: once the user (or an MDM/parental restriction)
@@ -1218,6 +1235,10 @@ class _LocationCard extends StatelessWidget {
                   ),
               ],
             ),
+          ],
+          if (settingsFailure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            AppInlineError(message: settingsFailure!),
           ],
           // A grant in flight is progress, not a dead card: the spinner is the
           // visible counterpart to the copy above, so the settling window reads

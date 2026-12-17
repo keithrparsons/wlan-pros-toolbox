@@ -45,6 +45,7 @@ import 'package:wlan_pros_toolbox/screens/tools/network/ap_scan_screen.dart';
 import 'package:wlan_pros_toolbox/services/network/ap_scan_service.dart';
 import 'package:wlan_pros_toolbox/services/network/wifi_info_service.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_inline_error.dart';
 import 'package:wlan_pros_toolbox/widgets/app_refresh_action.dart';
 import '../../../support/announcements.dart';
 
@@ -581,6 +582,91 @@ void main() {
           findsOneWidget);
       // Not just an apology: the route the user must now walk themselves.
       expect(find.textContaining('Privacy & Security'), findsOneWidget);
+    });
+
+    testWidgets('the failure is an inline card, announced once per failure, '
+        'and cleared by the next attempt', (WidgetTester tester) async {
+      final List<String> announcements = recordAnnouncements();
+      bool opens = false;
+      await tester.pumpWidget(host(ApScanScreen(
+        service: ApScanService(
+          platformOverride: 'macos',
+          invoke: (String method, [dynamic args]) async {
+            switch (method) {
+              case 'scan':
+              case 'lastResults':
+                return _payload();
+              case 'locationAuthorizationStatus':
+                return 'denied';
+              case 'isLocationAuthorized':
+                return false;
+              case 'openLocationSettings':
+                return opens;
+            }
+            return null;
+          },
+        ),
+        grantSettleBackoff: noWait,
+      )));
+      await tester.pumpAndSettle();
+
+      for (int tap = 1; tap <= 2; tap++) {
+        await tester.tap(find.text('Open Settings'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.byType(AppInlineError), findsOneWidget);
+        expect(announcements, hasLength(tap));
+        expect(announcements.last, 'Could not open the settings page');
+      }
+
+      opens = true;
+      await tester.tap(find.text('Open Settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppInlineError), findsNothing);
+      expect(announcements, hasLength(2));
+    });
+
+    testWidgets('the failure does not come back after the card has left', (
+      WidgetTester tester,
+    ) async {
+      bool authorized = false;
+      await tester.pumpWidget(host(ApScanScreen(
+        service: ApScanService(
+          platformOverride: 'macos',
+          invoke: (String method, [dynamic args]) async {
+            switch (method) {
+              case 'scan':
+              case 'lastResults':
+                return _payload(locationAuthorized: authorized);
+              case 'locationAuthorizationStatus':
+                return authorized ? 'authorized' : 'denied';
+              case 'isLocationAuthorized':
+                return authorized;
+              case 'openLocationSettings':
+                return false;
+            }
+            return null;
+          },
+        ),
+        grantSettleBackoff: noWait,
+      )));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppInlineError), findsOneWidget);
+
+      authorized = true;
+      await tester.tap(find.byType(AppRefreshAction));
+      await tester.pumpAndSettle();
+      authorized = false;
+      await tester.tap(find.byType(AppRefreshAction));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open Settings'), findsOneWidget);
+      expect(find.byType(AppInlineError), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1500));
     });
 
     testWidgets('a deep-link that DOES open stays quiet',
