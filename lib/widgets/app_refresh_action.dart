@@ -126,6 +126,9 @@ class _AppRefreshActionState extends State<AppRefreshAction> {
       // (see 68d9b93).
       enabled: true,
       label: label,
+      // ExcludeSemantics drops the IconButton's own tap action, so the node
+      // carries it: a TalkBack double-tap is a semantics tap, not a touch.
+      onTap: _handleTap,
       child: ExcludeSemantics(
         child: IconButton(
           onPressed: _handleTap,

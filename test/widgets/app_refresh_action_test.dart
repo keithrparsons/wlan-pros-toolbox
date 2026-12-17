@@ -9,6 +9,7 @@ import 'package:wlan_pros_toolbox/theme/app_tokens.dart';
 import 'package:wlan_pros_toolbox/widgets/app_refresh_action.dart';
 
 import '../support/announcements.dart';
+import '../support/semantics_tap.dart';
 
 void main() {
   late List<String> announcements;
@@ -133,6 +134,19 @@ void main() {
       'Could not read Wi-Fi information',
       'Could not read Wi-Fi information',
     ]);
+  });
+
+  testWidgets('a screen reader double-tap refreshes', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await pump(tester);
+
+    semanticsTap(tester, find.byType(AppRefreshAction));
+    await tester.pump();
+
+    expect(refreshes, 1);
+    expect(announcements, <String>['Wi-Fi information updated']);
+    handle.dispose();
+    await tester.pump(const Duration(milliseconds: 1500));
   });
 
   testWidgets('re-tap inside the window restarts it and announces again', (
