@@ -39,6 +39,7 @@ import 'package:wlan_pros_toolbox/services/network/wifi_security_service.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/widgets/sparkline.dart';
 import 'package:wlan_pros_toolbox/widgets/app_refresh_action.dart';
+import '../../../support/announcements.dart';
 import 'package:wlan_pros_toolbox/services/network/wifi_path_probe.dart';
 
 ConnectedAp _macSample({
@@ -2374,31 +2375,8 @@ void main() {
   });
 
   group('WifiInfoScreen — Refresh confirms in place (no SnackBar)', () {
-    final List<String> announcements = <String>[];
-
-    setUp(() {
-      announcements.clear();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
-            Object? message,
-          ) async {
-            final Map<Object?, Object?> m = message! as Map<Object?, Object?>;
-            if (m['type'] == 'announce') {
-              announcements.add(
-                (m['data']! as Map<Object?, Object?>)['message']! as String,
-              );
-            }
-            return null;
-          });
-    });
-
-    tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockDecodedMessageHandler<Object?>(
-            SystemChannels.accessibility,
-            null,
-          );
-    });
+    late List<String> announcements;
+    setUp(() => announcements = recordAnnouncements());
 
     testWidgets('each Refresh shows a check and announces once, no SnackBar', (
       tester,

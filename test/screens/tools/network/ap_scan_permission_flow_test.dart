@@ -46,6 +46,7 @@ import 'package:wlan_pros_toolbox/services/network/ap_scan_service.dart';
 import 'package:wlan_pros_toolbox/services/network/wifi_info_service.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/widgets/app_refresh_action.dart';
+import '../../../support/announcements.dart';
 
 /// A native-shaped scan payload. [locationAuthorized] drives the verdict the
 /// snapshot resolves to, exactly as the real channel payload does.
@@ -741,31 +742,8 @@ void main() {
   });
 
   group('Scan confirms in place (no SnackBar)', () {
-    final List<String> announcements = <String>[];
-
-    setUp(() {
-      announcements.clear();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
-            Object? message,
-          ) async {
-            final Map<Object?, Object?> m = message! as Map<Object?, Object?>;
-            if (m['type'] == 'announce') {
-              announcements.add(
-                (m['data']! as Map<Object?, Object?>)['message']! as String,
-              );
-            }
-            return null;
-          });
-    });
-
-    tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockDecodedMessageHandler<Object?>(
-            SystemChannels.accessibility,
-            null,
-          );
-    });
+    late List<String> announcements;
+    setUp(() => announcements = recordAnnouncements());
 
     Future<void> pumpScan(
       WidgetTester tester, {

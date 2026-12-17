@@ -2,42 +2,23 @@
 // §8.16): glyph swap for 1500 ms, label flip, one announcement per tap.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/theme/app_color_scheme.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/theme/app_tokens.dart';
 import 'package:wlan_pros_toolbox/widgets/app_refresh_action.dart';
 
+import '../support/announcements.dart';
+
 void main() {
-  final List<String> announcements = <String>[];
+  late List<String> announcements;
   RefreshOutcome outcome = RefreshOutcome.updated;
   int refreshes = 0;
 
   setUp(() {
-    announcements.clear();
+    announcements = recordAnnouncements();
     outcome = RefreshOutcome.updated;
     refreshes = 0;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
-          Object? message,
-        ) async {
-          final Map<Object?, Object?> m = message! as Map<Object?, Object?>;
-          if (m['type'] == 'announce') {
-            announcements.add(
-              (m['data']! as Map<Object?, Object?>)['message']! as String,
-            );
-          }
-          return null;
-        });
-  });
-
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockDecodedMessageHandler<Object?>(
-          SystemChannels.accessibility,
-          null,
-        );
   });
 
   Future<void> pump(
