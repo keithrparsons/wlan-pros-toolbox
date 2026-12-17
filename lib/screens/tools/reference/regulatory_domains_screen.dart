@@ -51,6 +51,7 @@ import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
 import '../../../widgets/centered_content.dart';
 import '../../../widgets/tool_help_footer.dart';
+import '../../../widgets/find_shortcut.dart';
 
 class RegulatoryDomainsScreen extends StatefulWidget {
   const RegulatoryDomainsScreen({
@@ -315,19 +316,22 @@ class _SearchField extends StatelessWidget {
     return Semantics(
       textField: true,
       label: 'Search regulatory domains by jurisdiction or regulator',
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        autocorrect: false,
-        enableSuggestions: false,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
-        cursorColor: colors.textAccent,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          prefixIcon: Icon(Icons.search, color: colors.textTertiary),
-          hintText: 'Search jurisdiction or regulator…',
+      child: FindTarget(
+        builder: (BuildContext context, FocusNode focusNode) => TextField(
+          focusNode: focusNode,
+          controller: controller,
+          onChanged: onChanged,
+          autocorrect: false,
+          enableSuggestions: false,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
+          cursorColor: colors.textAccent,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: Icon(Icons.search, color: colors.textTertiary),
+            hintText: 'Search jurisdiction or regulator…',
+          ),
         ),
       ),
     );

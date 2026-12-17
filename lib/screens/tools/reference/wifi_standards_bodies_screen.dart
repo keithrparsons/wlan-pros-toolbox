@@ -46,6 +46,7 @@ import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
 import '../../../widgets/centered_content.dart';
 import '../../../widgets/tool_help_footer.dart';
+import '../../../widgets/find_shortcut.dart';
 
 class WifiStandardsBodiesScreen extends StatefulWidget {
   const WifiStandardsBodiesScreen({
@@ -435,19 +436,22 @@ class _SearchField extends StatelessWidget {
       textField: true,
       label:
           'Search standards and industry bodies by name, role, or what they own',
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        autocorrect: false,
-        enableSuggestions: false,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
-        cursorColor: colors.textAccent,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          prefixIcon: Icon(Icons.search, color: colors.textTertiary),
-          hintText: 'Search bodies, roles, or programs…',
+      child: FindTarget(
+        builder: (BuildContext context, FocusNode focusNode) => TextField(
+          focusNode: focusNode,
+          controller: controller,
+          onChanged: onChanged,
+          autocorrect: false,
+          enableSuggestions: false,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
+          cursorColor: colors.textAccent,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: Icon(Icons.search, color: colors.textTertiary),
+            hintText: 'Search bodies, roles, or programs…',
+          ),
         ),
       ),
     );

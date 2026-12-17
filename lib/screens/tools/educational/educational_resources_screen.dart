@@ -30,6 +30,7 @@ import '../../../widgets/content_type_chip.dart';
 import '../../guides/guide_reader_screen.dart';
 import 'educational_resource_detail_screen.dart';
 import 'resource_badges.dart';
+import '../../../widgets/find_shortcut.dart';
 
 /// Header label for the in-app PDF reference-cards section, also the chip label
 /// and the filter sentinel for the "Reference Cards" filter selection.
@@ -406,20 +407,23 @@ class _SearchField extends StatelessWidget {
     return Semantics(
       textField: true,
       label: 'Search educational resources by name, topic, or tag',
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        autocorrect: false,
-        enableSuggestions: false,
-        // 16px field text dodges iOS Safari auto-zoom (§8.4).
-        style: Theme.of(
-          context,
-        ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
-        cursorColor: colors.textAccent,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          prefixIcon: Icon(Icons.search, color: colors.textTertiary),
-          hintText: 'Search resources…',
+      child: FindTarget(
+        builder: (BuildContext context, FocusNode focusNode) => TextField(
+          focusNode: focusNode,
+          controller: controller,
+          onChanged: onChanged,
+          autocorrect: false,
+          enableSuggestions: false,
+          // 16px field text dodges iOS Safari auto-zoom (§8.4).
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
+          cursorColor: colors.textAccent,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: Icon(Icons.search, color: colors.textTertiary),
+            hintText: 'Search resources…',
+          ),
         ),
       ),
     );
