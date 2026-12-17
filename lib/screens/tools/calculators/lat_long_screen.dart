@@ -51,6 +51,7 @@ import '../../../theme/app_tokens.dart';
 import '../../../theme/app_typography.dart';
 import '../../../utils/decimal_input.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_copy_button.dart';
 import '../../../widgets/location_map.dart';
 import '../../../widgets/tool_help_footer.dart';
 import '../concept_graphic_band.dart';
@@ -350,18 +351,11 @@ class _LatLongScreenState extends State<LatLongScreen> {
     );
   }
 
-  /// Copies a shareable Google Maps link to the clipboard (works in any
-  /// browser, on any platform, for the person you send it to).
-  Future<void> _copyMapLink() async {
-    final c = _mapCoords();
-    if (c == null) return;
+  /// A shareable Google Maps link (works in any browser, on any platform, for
+  /// the person you send it to).
+  static String _mapLink(({double lat, double lon}) c) {
     final String q = '${c.lat.toStringAsFixed(6)},${c.lon.toStringAsFixed(6)}';
-    final String link = 'https://www.google.com/maps/search/?api=1&query=$q';
-    await Clipboard.setData(ClipboardData(text: link));
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Map link copied')));
+    return 'https://www.google.com/maps/search/?api=1&query=$q';
   }
 
   /// Shared launcher with an honest failure path: if no app/browser can open
@@ -513,7 +507,7 @@ class _LatLongScreenState extends State<LatLongScreen> {
                         const SizedBox(height: AppSpacing.md),
                         _mapCard(text, c),
                         const SizedBox(height: AppSpacing.md),
-                        _mapActionsCard(text),
+                        _mapActionsCard(text, c),
                       ],
                       const SizedBox(height: AppSpacing.md),
                       _formatCard(text, mono),
@@ -903,7 +897,7 @@ class _LatLongScreenState extends State<LatLongScreen> {
   // (OutlinedButton, not the lime primary which the location card owns):
   // open the point in Apple Maps, open it in Google Maps, or copy a shareable
   // map link. Wrap so the row reflows on a narrow phone width.
-  Widget _mapActionsCard(TextTheme text) {
+  Widget _mapActionsCard(TextTheme text, ({double lat, double lon}) coords) {
     final AppColorScheme colors = context.colors;
     return Container(
       decoration: BoxDecoration(
@@ -945,14 +939,11 @@ class _LatLongScreenState extends State<LatLongScreen> {
                   label: const Text('Google Maps'),
                 ),
               ),
-              Semantics(
-                button: true,
+              AppCopyButton(
+                text: _mapLink(coords),
                 label: 'Copy map link',
-                child: OutlinedButton.icon(
-                  onPressed: _copyMapLink,
-                  icon: const Icon(Icons.link, size: 18),
-                  label: const Text('Copy map link'),
-                ),
+                icon: Icons.link,
+                copiedAnnouncement: 'Map link copied',
               ),
             ],
           ),
