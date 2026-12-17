@@ -252,6 +252,17 @@ class AppRadius {
   static const double pill = 999;
 }
 
+/// GL-003 §8.20.2 light-mode elevation. Dark draws no shadow (it is invisible
+/// on a dark canvas), so these apply in light mode only.
+class AppShadow {
+  AppShadow._();
+
+  /// surface2: y-offset 2, blur 8, black at 0.08.
+  static const List<BoxShadow> surface2Light = <BoxShadow>[
+    BoxShadow(color: Color(0x14000000), offset: Offset(0, 2), blurRadius: 8),
+  ];
+}
+
 /// Motion durations — §8.8.
 class AppMotion {
   AppMotion._();
