@@ -10,6 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/screens/tools/calculators/qr_generator_screen.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_inline_error.dart';
+
+import '../../support/announcements.dart';
 
 Future<void> _pump(WidgetTester tester) async {
   await tester.binding.setSurfaceSize(const Size(390, 1400));
@@ -72,6 +75,32 @@ void main() {
       find.text('Enter text or a URL above to generate a QR code.'),
       findsNothing,
     );
+  });
+
+  testWidgets('a share that fails shows an inline card, announced once per '
+      'failure, no SnackBar', (tester) async {
+    final List<String> announcements = recordAnnouncements();
+    await _pump(tester);
+    await tester.enterText(find.byType(TextField), 'https://wlanpros.com');
+    await tester.pump();
+
+    // No share plugin in the test host, so sharing fails as on an unsupported
+    // platform. Rasterizing the tile is real async work, hence runAsync.
+    for (int tap = 1; tap <= 2; tap++) {
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Share / Save'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(AppInlineError), findsOneWidget);
+      expect(announcements, hasLength(tap));
+      expect(announcements.last, anyOf(
+        'Sharing is unavailable on this platform.',
+        'Could not render the QR image to share.',
+      ));
+    }
   });
 
   testWidgets('switching to Wi-Fi mode swaps in the Wi-Fi fields',
