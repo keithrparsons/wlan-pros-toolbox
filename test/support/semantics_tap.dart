@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,8 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void semanticsTap(WidgetTester tester, Finder finder) {
   final SemanticsNode node = tester.getSemantics(finder);
   expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-  tester.binding.pipelineOwner.semanticsOwner!.performAction(
-    node.id,
-    SemanticsAction.tap,
+  tester.semantics.tap(
+    find.semantics.byPredicate((SemanticsNode n) => n.id == node.id),
   );
 }
