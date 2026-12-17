@@ -30,6 +30,7 @@
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/open_location_code.dart';
@@ -65,9 +66,9 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
   // BF (beta): the Update button gave no visible sign anything happened. We now
   // stamp the wall-clock time of every successful fix and render it as a
   // "Last updated HH:MM:SS" line that visibly changes on each read, and — for a
-  // user-initiated Update — also surface a transient "Location updated"
-  // SnackBar. Auto-open reads do not raise the SnackBar (it would be noise on a
-  // screen the user just opened); they still stamp the timestamp.
+  // user-initiated Update — also announce "Location updated". Auto-open reads
+  // stay silent (it would be noise on a screen the user just opened); they
+  // still stamp the timestamp.
   DateTime? _lastUpdated;
 
   @override
@@ -102,11 +103,14 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
           _locating = false;
           _lastUpdated = DateTime.now();
         });
-        // Beta fix: a user-initiated Update gets an explicit confirmation.
+        // The stamp above is the visible confirmation; a user-initiated Update
+        // adds the announcement for screen readers.
         if (userInitiated) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Location updated')));
+          SemanticsService.sendAnnouncement(
+            View.of(context),
+            'Location updated',
+            TextDirection.ltr,
+          );
         }
       case LocationNeedsPermission():
         setState(() {

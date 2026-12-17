@@ -11,6 +11,8 @@ import 'package:wlan_pros_toolbox/screens/tools/network/my_current_location_scre
 import 'package:wlan_pros_toolbox/services/location/device_location.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 
+import '../../../support/announcements.dart';
+
 class _FakeLocation implements DeviceLocationService {
   _FakeLocation({
     this.permission = LocationPermissionState.granted,
@@ -110,28 +112,32 @@ void main() {
     expect(find.textContaining('Open Location Code'), findsOneWidget);
   });
 
-  testWidgets('Update gives visible feedback: SnackBar + Last updated stamp',
-      (tester) async {
+  testWidgets('Update gives visible feedback: Last updated stamp + one '
+      'announcement, no SnackBar', (tester) async {
+    final List<String> announcements = recordAnnouncements();
     final _FakeLocation loc = _FakeLocation(
       permission: LocationPermissionState.granted,
       result: const LocationSuccess(_gpsFix),
     );
     await _pump(tester, loc);
 
-    // The auto-open read stamps a "Last updated" line, but does not raise the
-    // confirmation SnackBar (that is reserved for a user-initiated Update).
+    // The auto-open read stamps a "Last updated" line, but stays silent (it
+    // would be noise on a screen the user just opened).
     expect(find.textContaining('Last updated'), findsOneWidget);
-    expect(find.text('Location updated'), findsNothing);
+    expect(announcements, isEmpty);
 
-    final int readsBeforeUpdate = loc.reads;
-    await tester.tap(find.text('Update'));
-    await tester.pump(); // start the async read (loading state)
-    await tester.pumpAndSettle(); // settle the read + SnackBar entrance
+    for (int tap = 1; tap <= 2; tap++) {
+      final int readsBeforeUpdate = loc.reads;
+      await tester.tap(find.text('Update'));
+      await tester.pump(); // start the async read (loading state)
+      await tester.pumpAndSettle(); // settle the read
 
-    expect(loc.reads, greaterThan(readsBeforeUpdate)); // Update re-read
-    // Visible confirmation: the SnackBar AND the timestamp line.
-    expect(find.text('Location updated'), findsOneWidget);
-    expect(find.textContaining('Last updated'), findsOneWidget);
+      expect(loc.reads, greaterThan(readsBeforeUpdate)); // Update re-read
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.textContaining('Last updated'), findsOneWidget);
+      expect(announcements, hasLength(tap));
+      expect(announcements.last, 'Location updated');
+    }
   });
 
   testWidgets('an IP-approximate fix is labeled honestly (not GPS)',

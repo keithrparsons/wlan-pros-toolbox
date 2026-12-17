@@ -20,6 +20,8 @@ import 'package:wlan_pros_toolbox/screens/search_screen.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/widgets/tool_row.dart';
 
+import '../support/announcements.dart';
+
 final List<ToolEntry> _tools = <ToolEntry>[
   for (final ToolCategory c in kToolCategories) ...c.tools,
 ];
@@ -418,6 +420,7 @@ void main() {
 
     testWidgets('Clear all, confirmed, empties the list and the section '
         'disappears', (WidgetTester tester) async {
+      final List<String> announcements = recordAnnouncements();
       final MyToolsController c = await openEdit(tester, 10);
       await tester.tap(
         find.byKey(const ValueKey<String>('my-tools-clear-all')),
@@ -426,8 +429,10 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Clear all'));
       await tester.pumpAndSettle();
       expect(c.isEmpty, isTrue);
+      // The section disappearing is the visible confirmation; no toast.
       expect(_section, findsNothing);
-      expect(find.text('Cleared My Tools'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(announcements, <String>['Cleared My Tools']);
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList(MyToolsController.prefsKey), isEmpty);
 

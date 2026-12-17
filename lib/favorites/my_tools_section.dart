@@ -24,6 +24,7 @@
 // the §8.3 ring on focus, §8.5 H3 section heading, §8.7 spacing, 48dp targets.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/app_color_scheme.dart';
@@ -74,18 +75,19 @@ class _MyToolsSectionState extends State<MyToolsSection> {
   }
 
   Future<void> _clearAll(MyToolsController controller) async {
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
-      context,
-    );
     final bool confirmed = await showClearMyToolsDialog(
       context,
       count: controller.length,
     );
     if (!confirmed) return;
     await controller.clear();
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Cleared My Tools')));
+    if (!mounted) return;
+    // The section leaving Home is the visible confirmation; only announce it.
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Cleared My Tools',
+      TextDirection.ltr,
+    );
   }
 }
 
