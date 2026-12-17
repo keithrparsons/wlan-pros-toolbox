@@ -184,6 +184,29 @@ void main() {
     expect(announcements, <String>['Could not open the App Store.']);
   });
 
+  testWidgets("an App Store failure does not follow \"I've installed Shortcuts\"",
+      (tester) async {
+    bool installed = false;
+    await tester.pumpWidget(host(
+      InstallShortcutSheet(
+        openUrl: (String _) async => false,
+        onInstalled: () async {},
+        isShortcutsAppInstalled: () async => installed,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get Shortcuts from the App Store'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not open the App Store.'), findsOneWidget);
+
+    installed = true;
+    await tester.tap(find.text("I've installed Shortcuts"));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add the Shortcut'), findsOneWidget);
+    expect(find.byType(AppInlineError), findsNothing);
+  });
+
   testWidgets('present Shortcuts app shows the normal companion-Shortcut flow',
       (tester) async {
     await tester.pumpWidget(host(

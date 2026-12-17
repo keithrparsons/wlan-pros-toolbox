@@ -317,7 +317,13 @@ class _InstallShortcutSheetState extends State<InstallShortcutSheet> {
             final bool present =
                 await (widget.isShortcutsAppInstalled?.call() ??
                     Future<bool>.value(true));
-            if (mounted) setState(() => _shortcutsAppPresent = present);
+            // The App Store failure belongs to a button this switch removes.
+            if (mounted) {
+              setState(() {
+                _shortcutsAppPresent = present;
+                _linkFailure = null;
+              });
+            }
           },
           child: const Text("I've installed Shortcuts"),
         ),
