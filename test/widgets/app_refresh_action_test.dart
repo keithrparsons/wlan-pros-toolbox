@@ -40,6 +40,7 @@ void main() {
               idleLabel: 'Refresh Wi-Fi information',
               updatedLabel: 'Wi-Fi information updated',
               declinedLabel: 'Fresh scan declined: showing the last scan',
+              failedLabel: 'Could not read Wi-Fi information',
               onRefresh: () async {
                 refreshes++;
                 return outcome;
@@ -115,16 +116,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
   });
 
-  testWidgets('failed: no swap and no announcement', (tester) async {
+  // The screen's error card shows the failure, but it is not a live region,
+  // so the action itself must speak or a repeated failing tap is silent.
+  testWidgets('failed: no swap, and every tap is announced', (tester) async {
     outcome = RefreshOutcome.failed;
     await pump(tester);
 
-    await tester.tap(find.byType(IconButton));
-    await tester.pump();
-    await tester.pump(AppMotion.fast);
+    for (int tap = 0; tap < 2; tap++) {
+      await tester.tap(find.byType(IconButton));
+      await tester.pump();
+      await tester.pump(AppMotion.fast);
+    }
 
     expect(find.byIcon(Icons.refresh), findsOneWidget);
-    expect(announcements, isEmpty);
+    expect(announcements, <String>[
+      'Could not read Wi-Fi information',
+      'Could not read Wi-Fi information',
+    ]);
   });
 
   testWidgets('re-tap inside the window restarts it and announces again', (

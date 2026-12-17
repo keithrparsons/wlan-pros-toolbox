@@ -12,7 +12,7 @@ import '../theme/app_color_scheme.dart';
 import '../theme/app_tokens.dart';
 
 /// How a refresh ended. A failed refresh shows no swap: the screen's own error
-/// card explains it.
+/// card explains it, and [AppRefreshAction.failedLabel] is spoken.
 enum RefreshOutcome { updated, declined, failed }
 
 class AppRefreshAction extends StatefulWidget {
@@ -21,6 +21,7 @@ class AppRefreshAction extends StatefulWidget {
     required this.onRefresh,
     required this.idleLabel,
     required this.updatedLabel,
+    required this.failedLabel,
     this.declinedLabel,
     super.key,
   });
@@ -29,6 +30,11 @@ class AppRefreshAction extends StatefulWidget {
   final Future<RefreshOutcome> Function() onRefresh;
   final String idleLabel;
   final String updatedLabel;
+
+  /// Spoken on every failed refresh: the screens' error cards are not live
+  /// regions, so without it a repeated failing tap is silent to a screen
+  /// reader.
+  final String failedLabel;
 
   /// Words for a refresh the platform declined (shown as `Icons.history`).
   /// Required only by screens whose refresh can be declined.
@@ -54,17 +60,16 @@ class _AppRefreshActionState extends State<AppRefreshAction> {
 
     final RefreshOutcome outcome = await widget.onRefresh();
     if (!mounted || generation != _generation) return;
-    if (outcome == RefreshOutcome.failed) return;
+    if (outcome == RefreshOutcome.failed) {
+      _announce(widget.failedLabel);
+      return;
+    }
 
     assert(
       outcome != RefreshOutcome.declined || widget.declinedLabel != null,
       'A declinable refresh needs a declinedLabel.',
     );
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      _label(outcome),
-      TextDirection.ltr,
-    );
+    _announce(_label(outcome));
     setState(() => _confirmed = outcome);
 
     Future<void>.delayed(_confirmWindow, () {
@@ -72,6 +77,12 @@ class _AppRefreshActionState extends State<AppRefreshAction> {
       setState(() => _confirmed = null);
     });
   }
+
+  void _announce(String message) => SemanticsService.sendAnnouncement(
+    View.of(context),
+    message,
+    TextDirection.ltr,
+  );
 
   String _label(RefreshOutcome? outcome) => switch (outcome) {
     RefreshOutcome.updated => widget.updatedLabel,

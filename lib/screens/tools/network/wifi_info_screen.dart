@@ -1031,6 +1031,7 @@ class _WifiInfoScreenState extends State<WifiInfoScreen>
             loading: _macLoading,
             idleLabel: 'Refresh Wi-Fi information',
             updatedLabel: 'Wi-Fi information updated',
+            failedLabel: 'Could not read Wi-Fi information',
             onRefresh: _refreshMac,
           ),
         ];

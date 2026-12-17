@@ -887,7 +887,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check), findsNothing);
-      expect(announcements, isEmpty);
+      // Not "Scan updated", but not silent either: the card is not a live
+      // region, so the action says the scan did not run.
+      expect(announcements, <String>['The scan did not run']);
       // The permission card carries it.
       expect(find.text('Open Settings'), findsOneWidget);
     });

@@ -408,6 +408,7 @@ class _ApScanScreenState extends State<ApScanScreen> {
         idleLabel: 'Scan for nearby access points',
         updatedLabel: 'Scan updated',
         declinedLabel: 'Fresh scan declined: showing the last scan',
+        failedLabel: 'The scan did not run',
         onRefresh: _refreshScan,
       ),
     ];
