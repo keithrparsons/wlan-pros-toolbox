@@ -69,10 +69,9 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
 
   // BF (beta): the Update button gave no visible sign anything happened. We now
   // stamp the wall-clock time of every successful fix and render it as a
-  // "Last updated HH:MM:SS" line that visibly changes on each read, and — for a
-  // user-initiated Update — also announce "Location updated". Auto-open reads
-  // stay silent (it would be noise on a screen the user just opened); they
-  // still stamp the timestamp.
+  // "Last updated HH:MM:SS" line that visibly changes on each read. The stamp
+  // is a liveRegion, so it is the one spoken confirmation; announcing as well
+  // would be heard twice.
   DateTime? _lastUpdated;
 
   @override
@@ -85,7 +84,7 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
 
   // ─── Read one fix ──────────────────────────────────────────────────────────
 
-  Future<void> _read({bool userInitiated = false}) async {
+  Future<void> _read() async {
     setState(() {
       _locating = true;
       _error = null;
@@ -107,15 +106,6 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
           _locating = false;
           _lastUpdated = DateTime.now();
         });
-        // The stamp above is the visible confirmation; a user-initiated Update
-        // adds the announcement for screen readers.
-        if (userInitiated) {
-          SemanticsService.sendAnnouncement(
-            View.of(context),
-            'Location updated',
-            TextDirection.ltr,
-          );
-        }
       case LocationNeedsPermission():
         setState(() {
           _permission = LocationPermissionState.needsPermission;
@@ -333,7 +323,7 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
         accuracy: _formatAccuracy(fix),
         locating: _locating,
         lastUpdated: _lastUpdated,
-        onUpdate: () => _read(userInitiated: true),
+        onUpdate: _read,
         onAppleMaps: _openAppleMaps,
         onGoogleMaps: _openGoogleMaps,
         mapsFailure: _mapsFailure,

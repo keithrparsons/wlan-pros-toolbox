@@ -114,8 +114,9 @@ void main() {
     expect(find.textContaining('Open Location Code'), findsOneWidget);
   });
 
-  testWidgets('Update gives visible feedback: Last updated stamp + one '
-      'announcement, no SnackBar', (tester) async {
+  testWidgets('Update gives visible feedback: a Last updated live-region stamp '
+      'and no second announcement, no SnackBar', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
     final List<String> announcements = recordAnnouncements();
     final _FakeLocation loc = _FakeLocation(
       permission: LocationPermissionState.granted,
@@ -137,9 +138,15 @@ void main() {
       expect(loc.reads, greaterThan(readsBeforeUpdate)); // Update re-read
       expect(find.byType(SnackBar), findsNothing);
       expect(find.textContaining('Last updated'), findsOneWidget);
-      expect(announcements, hasLength(tap));
-      expect(announcements.last, 'Location updated');
+      // The stamp's liveRegion is the one spoken path; an added announcement
+      // would make a screen reader say it twice.
+      expect(announcements, isEmpty, reason: 'tap $tap');
     }
+    expect(
+      tester.getSemantics(find.textContaining('Last updated')),
+      isSemantics(isLiveRegion: true),
+    );
+    handle.dispose();
   });
 
   testWidgets('a maps app that will not open shows an inline card, announced '
