@@ -549,9 +549,10 @@ class AppTheme {
         ),
       ),
 
-      // SnackBars — §8.16 keeps them off routine confirmations; where one
-      // remains (a failure the user must hear about), it floats on surface2 in
-      // house colors instead of Material's inverse slab.
+      // SnackBars — §8.16 keeps them off confirmations and failures, which show
+      // in place. The two that remain are the My Tools messages (add / remove /
+      // replace, and the one-time tip); they float on surface2 in house colors
+      // instead of Material's inverse slab.
       snackBarTheme: SnackBarThemeData(
         backgroundColor: c.surface2,
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: c.textPrimary),
