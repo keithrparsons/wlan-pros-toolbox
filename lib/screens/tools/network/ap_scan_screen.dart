@@ -219,7 +219,10 @@ class _ApScanScreenState extends State<ApScanScreen> {
   /// refresh that returns the same results is never silent.
   Future<RefreshOutcome> _refreshScan() async {
     await _runScan(fresh: true);
-    if (_error != null) return RefreshOutcome.failed;
+    // A scan that could not run is not "updated"; the permission card says why.
+    if (_error != null || _snapshot?.verdict == ApScanVerdict.permissionMissing) {
+      return RefreshOutcome.failed;
+    }
     return _snapshot?.scanThrottled == true
         ? RefreshOutcome.declined
         : RefreshOutcome.updated;

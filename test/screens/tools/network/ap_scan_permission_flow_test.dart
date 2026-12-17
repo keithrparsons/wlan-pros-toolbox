@@ -867,6 +867,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1500));
     });
 
+    testWidgets('a scan that comes back permission-missing is not "updated"', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          ApScanScreen(
+            service: _service(
+              _PermissionSpy(),
+              status: LocationAuthStatus.denied,
+            ),
+            grantSettleBackoff: noWait,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(AppRefreshAction));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.check), findsNothing);
+      expect(announcements, isEmpty);
+      // The permission card carries it.
+      expect(find.text('Open Settings'), findsOneWidget);
+    });
+
     testWidgets('a throttled scan: history glyph and the declined words', (
       tester,
     ) async {
