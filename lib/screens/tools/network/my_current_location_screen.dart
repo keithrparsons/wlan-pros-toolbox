@@ -38,6 +38,7 @@ import '../../../services/location/device_location.dart';
 import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_inline_error.dart';
 import '../../../widgets/tool_help_footer.dart';
 import 'value_row.dart';
 
@@ -62,6 +63,9 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
   bool _serviceDisabled = false;
   bool _locating = false;
   String? _error;
+
+  // Shown under the maps buttons; cleared by the next maps tap.
+  String? _mapsFailure;
 
   // BF (beta): the Update button gave no visible sign anything happened. We now
   // stamp the wall-clock time of every successful fix and render it as a
@@ -184,6 +188,7 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
   }
 
   Future<void> _launch(Uri uri) async {
+    setState(() => _mapsFailure = null);
     bool ok;
     try {
       ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -191,9 +196,12 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
       ok = false;
     }
     if (ok || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Could not open a maps app.')));
+    setState(() => _mapsFailure = 'Could not open a maps app.');
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Could not open a maps app',
+      TextDirection.ltr,
+    );
   }
 
   /// §8.16 copy payload — the full readout as labeled text, or null when there is
@@ -328,6 +336,7 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
         onUpdate: () => _read(userInitiated: true),
         onAppleMaps: _openAppleMaps,
         onGoogleMaps: _openGoogleMaps,
+        mapsFailure: _mapsFailure,
       );
     }
     // Granted + enabled but no fix (or an unexpected read failure).
@@ -405,6 +414,7 @@ class _ResultCard extends StatelessWidget {
     required this.onUpdate,
     required this.onAppleMaps,
     required this.onGoogleMaps,
+    required this.mapsFailure,
   });
 
   final LocationFix fix;
@@ -420,6 +430,7 @@ class _ResultCard extends StatelessWidget {
   final VoidCallback onUpdate;
   final VoidCallback onAppleMaps;
   final VoidCallback onGoogleMaps;
+  final String? mapsFailure;
 
   /// Local wall-clock as a zero-padded HH:MM:SS string (24-hour). No locale or
   /// intl dependency — this is a plain confirmation stamp, not a formatted date.
@@ -518,6 +529,10 @@ class _ResultCard extends StatelessWidget {
               ),
             ],
           ),
+          if (mapsFailure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            AppInlineError(message: mapsFailure!),
+          ],
           const SizedBox(height: AppSpacing.xs),
           Text(
             'WGS-84 decimal degrees. Negative latitude is south; negative '

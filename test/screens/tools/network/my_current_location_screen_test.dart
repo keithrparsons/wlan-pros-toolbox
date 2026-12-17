@@ -10,8 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/screens/tools/network/my_current_location_screen.dart';
 import 'package:wlan_pros_toolbox/services/location/device_location.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_inline_error.dart';
 
 import '../../../support/announcements.dart';
+import '../../../support/url_launch.dart';
 
 class _FakeLocation implements DeviceLocationService {
   _FakeLocation({
@@ -137,6 +139,31 @@ void main() {
       expect(find.textContaining('Last updated'), findsOneWidget);
       expect(announcements, hasLength(tap));
       expect(announcements.last, 'Location updated');
+    }
+  });
+
+  testWidgets('a maps app that will not open shows an inline card, announced '
+      'once per failure, no SnackBar', (tester) async {
+    final List<String> announcements = recordAnnouncements();
+    failUrlLaunches();
+    await _pump(
+      tester,
+      _FakeLocation(
+        permission: LocationPermissionState.granted,
+        result: const LocationSuccess(_gpsFix),
+      ),
+    );
+
+    for (int tap = 1; tap <= 2; tap++) {
+      await tester.ensureVisible(find.text('Apple Maps'));
+      await tester.tap(find.text('Apple Maps'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(AppInlineError), findsOneWidget);
+      expect(find.text('Could not open a maps app.'), findsOneWidget);
+      expect(announcements, hasLength(tap));
+      expect(announcements.last, 'Could not open a maps app');
     }
   });
 
