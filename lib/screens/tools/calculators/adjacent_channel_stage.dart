@@ -268,8 +268,6 @@ class AdjacentChannelStage extends StatelessWidget {
             divisions: 200,
             onChanged: (double v) =>
                 controller.neighborDistanceM = math.pow(10, v).toDouble(),
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: AciFormat.dist(d, UnitSystemScope.systemOf(context)),
             semanticFormatterCallback: (double v) =>
                 'Neighbor distance '

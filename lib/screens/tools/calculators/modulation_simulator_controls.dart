@@ -290,8 +290,6 @@ class ModulationSimulatorControls extends StatelessWidget {
             max: kModSnrMax,
             divisions: 90,
             onChanged: c.setSnr,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: '${_C.db(c.snrDb)} dB',
             semanticFormatterCallback: (double v) => 'SNR ${_C.db(v)} dB',
           ),

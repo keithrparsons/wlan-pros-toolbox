@@ -314,8 +314,6 @@ class InterfererCostStage extends StatelessWidget {
             max: kIcLevelMaxDbm,
             divisions: 70,
             onChanged: (double x) => controller.level = x,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: IcFormat.dbm(v),
             semanticFormatterCallback: (double x) =>
                 '$label ${IcFormat.dbm(x)}',

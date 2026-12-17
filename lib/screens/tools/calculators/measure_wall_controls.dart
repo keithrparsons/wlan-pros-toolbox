@@ -301,8 +301,6 @@ class MeasureWallControls extends StatelessWidget {
           min: min,
           max: math.max(min + 1e-6, max),
           onChanged: enabled ? onChanged : null,
-          activeColor: colors.primary,
-          inactiveColor: colors.disabledFill,
           semanticFormatterCallback: semantic,
         ),
       ],

@@ -225,7 +225,6 @@ class _SlowSwitch extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: colors.primary,
           ),
         ],
       ),

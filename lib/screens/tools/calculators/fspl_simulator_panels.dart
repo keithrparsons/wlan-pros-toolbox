@@ -539,8 +539,6 @@ class _FsplControlsState extends State<FsplControls> {
           max: max,
           divisions: divisions,
           onChanged: enabled ? onChanged : null,
-          activeColor: colors.primary,
-          inactiveColor: colors.disabledFill,
           label: v,
           semanticFormatterCallback: (double x) =>
               '$label ${FsplFormat.n(x, decimals)} $unit'.trimRight(),

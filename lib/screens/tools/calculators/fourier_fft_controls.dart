@@ -534,10 +534,8 @@ class _SineRow extends StatelessWidget {
                 index,
                 p.copyWith(frequencyHz: v.roundToDouble()),
               ),
-              activeColor: colors.primary,
               // The rows sit on surface2, where disabledFill vanishes; the
               // idle track takes the §8.14 interactive-boundary token.
-              inactiveColor: colors.borderStrong,
               semanticFormatterCallback: (double v) =>
                   '$name frequency ${fmtHz(v.roundToDouble())}',
             ),
@@ -554,10 +552,8 @@ class _SineRow extends StatelessWidget {
                 index,
                 p.copyWith(amplitude: (v * 100).roundToDouble() / 100),
               ),
-              activeColor: colors.primary,
               // The rows sit on surface2, where disabledFill vanishes; the
               // idle track takes the §8.14 interactive-boundary token.
-              inactiveColor: colors.borderStrong,
               semanticFormatterCallback: (double v) =>
                   '$name amplitude ${fmtAmp(v)}',
             ),
@@ -574,10 +570,8 @@ class _SineRow extends StatelessWidget {
                 index,
                 p.copyWith(phaseDeg: v.roundToDouble()),
               ),
-              activeColor: colors.primary,
               // The rows sit on surface2, where disabledFill vanishes; the
               // idle track takes the §8.14 interactive-boundary token.
-              inactiveColor: colors.borderStrong,
               semanticFormatterCallback: (double v) =>
                   '$name phase ${v.toStringAsFixed(0)} degrees',
             ),

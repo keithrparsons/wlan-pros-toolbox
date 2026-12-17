@@ -75,7 +75,6 @@ class DfsSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppColorScheme colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -88,8 +87,6 @@ class DfsSlider extends StatelessWidget {
             max: max,
             divisions: divisions,
             onChanged: onChanged,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             semanticFormatterCallback: semanticValue,
           ),
         ),

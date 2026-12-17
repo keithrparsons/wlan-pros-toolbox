@@ -332,7 +332,6 @@ class _StructureInputs extends StatelessWidget {
                     Switch(
                       value: bad != null,
                       onChanged: model.setCorrupt,
-                      activeThumbColor: colors.primary,
                     ),
                   ],
                 ),
@@ -409,7 +408,6 @@ class _StructureInputs extends StatelessWidget {
                 Switch(
                   value: bad != null,
                   onChanged: model.setCorrupt,
-                  activeThumbColor: colors.primary,
                 ),
               ],
             ),

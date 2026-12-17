@@ -315,8 +315,6 @@ class _SignalCard extends StatelessWidget {
             min: kEirpMin,
             max: kEirpMax,
             onChanged: (double v) => c.eirpDbm = v,
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             label: '${c.eirpDbm.toStringAsFixed(0)} dBm',
             semanticFormatterCallback: (double v) => 'AP EIRP ${v.round()} dBm',
           ),
@@ -430,7 +428,6 @@ class _SwitchRow extends StatelessWidget {
               Switch(
                 value: value,
                 onChanged: onChanged,
-                activeThumbColor: colors.primary,
               ),
             ],
           ),
@@ -536,8 +533,6 @@ class _PosSlider extends StatelessWidget {
             max: shownMax,
             onChanged: (double v) =>
                 onChanged(f.distToMetres((v * 10).roundToDouble() / 10)),
-            activeColor: colors.primary,
-            inactiveColor: colors.disabledFill,
             semanticFormatterCallback: (double v) =>
                 '$label ${v.toStringAsFixed(1)} ${f.distUnitSpoken}',
           ),

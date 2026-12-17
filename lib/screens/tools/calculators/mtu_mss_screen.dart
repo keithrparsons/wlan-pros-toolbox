@@ -265,7 +265,6 @@ class _MtuMssScreenState extends State<MtuMssScreen> {
               Switch(
                 value: _timestamps,
                 onChanged: (bool v) => setState(() => _timestamps = v),
-                activeThumbColor: colors.primary,
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(

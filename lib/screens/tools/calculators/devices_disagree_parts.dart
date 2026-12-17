@@ -146,7 +146,6 @@ class DdSwitchRow extends StatelessWidget {
               Switch(
                 value: value,
                 onChanged: onChanged,
-                activeThumbColor: colors.primary,
               ),
             ],
           ),
