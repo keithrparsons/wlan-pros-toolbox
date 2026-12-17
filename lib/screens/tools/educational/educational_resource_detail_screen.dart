@@ -21,6 +21,7 @@ import '../../../services/educational/educational_resources_service.dart';
 import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_inline_error.dart';
 import '../../../widgets/centered_content.dart';
 import 'resource_badges.dart';
 
@@ -150,7 +151,7 @@ class _EducationalResourceDetailScreenState
                   _OpenWebsiteButton(title: r.title, onPressed: _openWebsite),
                   if (_launchError != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.sm),
-                    _LaunchError(message: _launchError!),
+                    AppInlineError(message: _launchError!),
                   ],
                 ],
               ),
@@ -288,40 +289,6 @@ class _OpenWebsiteButton extends StatelessWidget {
           icon: const Icon(Icons.open_in_new, size: 20),
           label: const Text('Open website'),
         ),
-      ),
-    );
-  }
-}
-
-/// Honest error shown when the browser hand-off fails (link still readable).
-class _LaunchError extends StatelessWidget {
-  const _LaunchError({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColorScheme colors = context.colors;
-    final TextTheme text = Theme.of(context).textTheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface1,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: colors.statusDanger, width: 1),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(Icons.error_outline, size: 20, color: colors.statusDanger),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: text.labelMedium?.copyWith(color: colors.textPrimary),
-            ),
-          ),
-        ],
       ),
     );
   }
