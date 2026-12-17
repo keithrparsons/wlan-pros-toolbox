@@ -93,6 +93,27 @@ void main() {
         );
       });
 
+      // GL-003 §8.3's ring is 2 pt textPrimary. The lime ring other controls
+      // use would vanish on a switch that is on, whose track is lime.
+      test('switch: keyboard focus draws the §8.3 ring, on or off', () {
+        final SwitchThemeData s = theme.switchTheme;
+        for (final Set<WidgetState> states in <Set<WidgetState>>[
+          <WidgetState>{WidgetState.focused},
+          <WidgetState>{WidgetState.focused, WidgetState.selected},
+        ]) {
+          final Color ring = resolve(s.trackOutlineColor, states);
+          expect(ring, c.textPrimary);
+          // The ring is the track's outer edge, so it is read against the
+          // card around it, and it must differ from the unfocused edge.
+          expect(contrast(ring, c.surface1), greaterThanOrEqualTo(3.0));
+          final Set<WidgetState> unfocused = states.difference(<WidgetState>{
+            WidgetState.focused,
+          });
+          expect(ring, isNot(resolve(s.trackOutlineColor, unfocused)));
+          expect(s.trackOutlineWidth!.resolve(states), 2.0);
+        }
+      });
+
       test('switch: disabled thumb clears 3:1 on its track', () {
         final SwitchThemeData s = theme.switchTheme;
         for (final Set<WidgetState> states in <Set<WidgetState>>[

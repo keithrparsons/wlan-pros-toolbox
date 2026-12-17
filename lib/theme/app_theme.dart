@@ -572,11 +572,17 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) return c.textAccent;
           return c.inputFill;
         }),
+        // Focus is a 2 pt textPrimary ring (§8.3), not the lime ring other
+        // controls use: lime would vanish against an on track.
         trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) return c.textPrimary;
           if (states.contains(WidgetState.disabled)) return c.textDisabled;
           if (states.contains(WidgetState.selected)) return c.textAccent;
           return c.borderStrong;
         }),
+        trackOutlineWidth: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused) ? 2.0 : null,
+        ),
         overlayColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.pressed)) {
             return c.textPrimary.withValues(alpha: 0.10);
