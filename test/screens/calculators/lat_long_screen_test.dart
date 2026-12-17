@@ -15,6 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/screens/tools/calculators/lat_long_screen.dart';
 import 'package:wlan_pros_toolbox/services/location/device_location.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_inline_error.dart';
+
+import '../../support/announcements.dart';
+import '../../support/url_launch.dart';
 
 /// A scripted [DeviceLocationService] for the live-GPS widget tests. Each test
 /// sets the permission state it wants and the result a read should return, so
@@ -404,6 +408,32 @@ void main() {
         expect(find.text('Not reported'), findsWidgets);
         // It must NOT also show the Wi-Fi-coarse note (mutually exclusive).
         expect(find.textContaining('Wi-Fi-derived'), findsNothing);
+      });
+    });
+
+    testWidgets('a maps app that will not open shows an inline card, '
+        'announced once per failure, no SnackBar', (tester) async {
+      final List<String> announcements = recordAnnouncements();
+      failUrlLaunches();
+      await _withViewport(tester, const Size(375, 1400), () async {
+        await tester.pumpWidget(
+          MaterialApp(theme: AppTheme.dark(), home: const LatLongScreen()),
+        );
+        final Finder fields = find.byType(TextField);
+        await tester.enterText(fields.at(0), '40.7128');
+        await tester.enterText(fields.at(1), '-74.0060');
+        await tester.pump();
+
+        for (int tap = 1; tap <= 2; tap++) {
+          await tester.tap(find.text('Apple Maps'));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(SnackBar), findsNothing);
+          expect(find.byType(AppInlineError), findsOneWidget);
+          expect(find.text('Could not open a maps app.'), findsOneWidget);
+          expect(announcements, hasLength(tap));
+          expect(announcements.last, 'Could not open a maps app');
+        }
       });
     });
 

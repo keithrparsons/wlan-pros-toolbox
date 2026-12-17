@@ -41,6 +41,7 @@
 // the readout uses Roboto Mono per §8.5 (NOT DM Mono).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -52,6 +53,7 @@ import '../../../theme/app_typography.dart';
 import '../../../utils/decimal_input.dart';
 import '../../../widgets/app_copy_action.dart';
 import '../../../widgets/app_copy_button.dart';
+import '../../../widgets/app_inline_error.dart';
 import '../../../widgets/location_map.dart';
 import '../../../widgets/tool_help_footer.dart';
 import '../concept_graphic_band.dart';
@@ -171,6 +173,9 @@ class _LatLongScreenState extends State<LatLongScreen> {
   // An honest, human reason when a read failed (no fix / blocked). Cleared on a
   // successful read. Never a stale coordinate.
   String? _locationError;
+
+  // Shown under the maps buttons; cleared by the next maps tap.
+  String? _mapsFailure;
 
   // True once the device's Location Services master switch is reported off, so
   // the card words its deep-link toward Settings rather than an in-app prompt.
@@ -361,6 +366,7 @@ class _LatLongScreenState extends State<LatLongScreen> {
   /// Shared launcher with an honest failure path: if no app/browser can open
   /// the URL, tell the user rather than failing silently.
   Future<void> _launch(Uri uri) async {
+    setState(() => _mapsFailure = null);
     bool ok;
     try {
       ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -368,9 +374,12 @@ class _LatLongScreenState extends State<LatLongScreen> {
       ok = false;
     }
     if (ok || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Could not open a maps app.')));
+    setState(() => _mapsFailure = 'Could not open a maps app.');
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Could not open a maps app',
+      TextDirection.ltr,
+    );
   }
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
@@ -947,6 +956,10 @@ class _LatLongScreenState extends State<LatLongScreen> {
               ),
             ],
           ),
+          if (_mapsFailure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            AppInlineError(message: _mapsFailure!),
+          ],
         ],
       ),
     );
