@@ -82,6 +82,7 @@ import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_refresh_action.dart';
 import '../../../widgets/app_select.dart';
 import '../labeled_field.dart';
 
@@ -203,15 +204,24 @@ class _ApScanScreenState extends State<ApScanScreen> {
   }
 
   Future<void> _initialLoad() async {
-    await _runScan(fresh: false, manual: false);
+    await _runScan(fresh: false);
     if (!mounted) return;
-    await _runScan(fresh: true, manual: false);
+    await _runScan(fresh: true);
+  }
+
+  /// The app-bar Scan: a throttled scan swaps to the history glyph so a
+  /// refresh that returns the same results is never silent.
+  Future<RefreshOutcome> _refreshScan() async {
+    await _runScan(fresh: true);
+    if (_error != null) return RefreshOutcome.failed;
+    return _snapshot?.scanThrottled == true
+        ? RefreshOutcome.declined
+        : RefreshOutcome.updated;
   }
 
   /// Runs a scan. [fresh] requests a new scan (may be throttled); false reads
-  /// the last cached scan. [manual] confirms a user-triggered refresh with a
-  /// snackbar so a refresh that returns identical results is never silent.
-  Future<void> _runScan({required bool fresh, bool manual = false}) async {
+  /// the last cached scan.
+  Future<void> _runScan({required bool fresh}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -231,14 +241,6 @@ class _ApScanScreenState extends State<ApScanScreen> {
       if (snap.verdict == ApScanVerdict.permissionMissing) {
         await _refreshLocationStatus();
         if (!mounted) return;
-      }
-      if (manual && mounted) {
-        final String msg = snap.scanThrottled
-            ? 'Fresh scan declined: showing the last scan'
-            : 'Scan updated';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
-        );
       }
     } on ApScanUnavailable catch (e) {
       if (!mounted) return;
@@ -386,34 +388,13 @@ class _ApScanScreenState extends State<ApScanScreen> {
     if (!_service.isSupportedPlatform) return const <Widget>[];
     return <Widget>[
       AppCopyAction(textBuilder: _buildCopyText),
-      _loading
-          ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Center(
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.colors.textAccent,
-                  ),
-                ),
-              ),
-            )
-          : Semantics(
-              button: true,
-              // This branch renders only when not already scanning, so the
-              // scan action is always available; `onPressed` is never null.
-              // Without this the node leaves isEnabled unset, which AT
-              // announces as a DISABLED button (see 68d9b93).
-              enabled: true,
-              label: 'Scan for nearby access points',
-              child: IconButton(
-                icon: const Icon(Icons.refresh),
-                tooltip: 'Scan',
-                onPressed: () => _runScan(fresh: true, manual: true),
-              ),
-            ),
+      AppRefreshAction(
+        loading: _loading,
+        idleLabel: 'Scan for nearby access points',
+        updatedLabel: 'Scan updated',
+        declinedLabel: 'Fresh scan declined: showing the last scan',
+        onRefresh: _refreshScan,
+      ),
     ];
   }
 

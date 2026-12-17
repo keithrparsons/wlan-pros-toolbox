@@ -38,6 +38,7 @@ import 'package:wlan_pros_toolbox/services/network/wifi_security.dart';
 import 'package:wlan_pros_toolbox/services/network/wifi_security_service.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
 import 'package:wlan_pros_toolbox/widgets/sparkline.dart';
+import 'package:wlan_pros_toolbox/widgets/app_refresh_action.dart';
 import 'package:wlan_pros_toolbox/services/network/wifi_path_probe.dart';
 
 ConnectedAp _macSample({
@@ -2369,6 +2370,62 @@ void main() {
       });
       expect(find.text('Internet'), findsOneWidget);
       expect(find.text('Not reachable'), findsOneWidget);
+    });
+  });
+
+  group('WifiInfoScreen — Refresh confirms in place (no SnackBar)', () {
+    final List<String> announcements = <String>[];
+
+    setUp(() {
+      announcements.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+            Object? message,
+          ) async {
+            final Map<Object?, Object?> m = message! as Map<Object?, Object?>;
+            if (m['type'] == 'announce') {
+              announcements.add(
+                (m['data']! as Map<Object?, Object?>)['message']! as String,
+              );
+            }
+            return null;
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(
+            SystemChannels.accessibility,
+            null,
+          );
+    });
+
+    testWidgets('each Refresh shows a check and announces once, no SnackBar', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          WifiInfoScreen(
+            sourceOverride: WifiInfoSource.macosCoreWlan,
+            macAdapter: _FakeMacAdapter(snapshot: _macSample()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (int tap = 1; tap <= 2; tap++) {
+        await tester.tap(find.byType(AppRefreshAction));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(announcements, hasLength(tap));
+        expect(announcements.last, 'Wi-Fi information updated');
+      }
+
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.refresh), findsOneWidget);
     });
   });
 }

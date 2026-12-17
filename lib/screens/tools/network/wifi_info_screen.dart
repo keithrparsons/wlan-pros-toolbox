@@ -100,6 +100,7 @@ import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_refresh_action.dart';
 import '../../../widgets/sparkline.dart';
 import '../concept_graphic_band.dart';
 import 'install_shortcut_sheet.dart';
@@ -851,7 +852,7 @@ class _WifiInfoScreenState extends State<WifiInfoScreen>
   /// WCAG 4.1.3 -- the loading state is announced by the liveRegion on
   /// [_LoadingCard]; no imperative announce here (the first read fires from
   /// initState and would race teardown).
-  Future<void> _fetchMac({bool manual = false}) async {
+  Future<void> _fetchMac() async {
     final WifiInfoAdapter? adapter = _macAdapter;
     if (adapter == null) return;
     setState(() {
@@ -871,14 +872,6 @@ class _WifiInfoScreenState extends State<WifiInfoScreen>
       // Resolve WHY the name is (or is not) present so the SSID/BSSID rows can
       // name the actionable Location cause vs a genuine absence (no-prompt read).
       await _refreshNameAuth();
-      if (manual && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Wi-Fi information updated'),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
     } on WifiInfoUnavailable catch (e) {
       if (!mounted) return;
       setState(() {
@@ -935,6 +928,12 @@ class _WifiInfoScreenState extends State<WifiInfoScreen>
   void _stopMacPoll() {
     _macPollTimer?.cancel();
     _macPollTimer = null;
+  }
+
+  /// The app-bar Refresh: a read that fails shows its error card, not a swap.
+  Future<RefreshOutcome> _refreshMac() async {
+    await _fetchMac();
+    return _macError == null ? RefreshOutcome.updated : RefreshOutcome.failed;
   }
 
   /// One automatic CoreWLAN re-read. Reuses the same adapter read as the manual
@@ -1028,37 +1027,12 @@ class _WifiInfoScreenState extends State<WifiInfoScreen>
         // error with no info), enabled once link details exist.
         return [
           AppCopyAction(textBuilder: _buildCopyText),
-          _macLoading
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Center(
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      // Foreground accent → darkened-lime in light (§8.20.2).
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: context.colors.textAccent,
-                      ),
-                    ),
-                  ),
-                )
-              : Semantics(
-                  button: true,
-                  // This branch renders only when not mid-refresh, so the
-                  // action is always available; `onPressed` is never null.
-                  // Without this the node leaves isEnabled unset, which AT
-                  // announces as a DISABLED button (see 68d9b93).
-                  enabled: true,
-                  label: 'Refresh Wi-Fi information',
-                  child: IconButton(
-                    icon: const Icon(Icons.refresh),
-                    tooltip: 'Refresh',
-                    onPressed: () => _fetchMac(manual: true),
-                  ),
-                ),
+          AppRefreshAction(
+            loading: _macLoading,
+            idleLabel: 'Refresh Wi-Fi information',
+            updatedLabel: 'Wi-Fi information updated',
+            onRefresh: _refreshMac,
+          ),
         ];
       case WifiInfoSource.iosShortcuts:
         // §8.16: copy is the only app-bar action on iOS. Disabled

@@ -45,14 +45,18 @@ import 'package:wlan_pros_toolbox/screens/tools/network/ap_scan_screen.dart';
 import 'package:wlan_pros_toolbox/services/network/ap_scan_service.dart';
 import 'package:wlan_pros_toolbox/services/network/wifi_info_service.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_refresh_action.dart';
 
 /// A native-shaped scan payload. [locationAuthorized] drives the verdict the
 /// snapshot resolves to, exactly as the real channel payload does.
-Map<String, Object?> _payload({bool locationAuthorized = false}) =>
+Map<String, Object?> _payload({
+  bool locationAuthorized = false,
+  bool scanThrottled = false,
+}) =>
     <String, Object?>{
       'poweredOn': true,
       'locationAuthorized': locationAuthorized,
-      'scanThrottled': false,
+      'scanThrottled': scanThrottled,
       'accessPoints': <Map<String, Object?>>[
         if (locationAuthorized)
           <String, Object?>{
@@ -88,6 +92,7 @@ ApScanService _service(
   int authorizedAfterScans = 0,
   LocationAuthStatus? statusAfterRequest,
   bool requestGrants = false,
+  bool scanThrottled = false,
 }) {
   LocationAuthStatus current = status;
   return ApScanService(
@@ -100,7 +105,10 @@ ApScanService _service(
           final bool authorized =
               current == LocationAuthStatus.authorized &&
                   spy.scanCalls > authorizedAfterScans;
-          return _payload(locationAuthorized: authorized);
+          return _payload(
+            locationAuthorized: authorized,
+            scanThrottled: scanThrottled,
+          );
         case 'isLocationAuthorized':
           return current == LocationAuthStatus.authorized;
         case 'locationAuthorizationStatus':
@@ -730,5 +738,92 @@ void main() {
         );
       });
     }
+  });
+
+  group('Scan confirms in place (no SnackBar)', () {
+    final List<String> announcements = <String>[];
+
+    setUp(() {
+      announcements.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+            Object? message,
+          ) async {
+            final Map<Object?, Object?> m = message! as Map<Object?, Object?>;
+            if (m['type'] == 'announce') {
+              announcements.add(
+                (m['data']! as Map<Object?, Object?>)['message']! as String,
+              );
+            }
+            return null;
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(
+            SystemChannels.accessibility,
+            null,
+          );
+    });
+
+    Future<void> pumpScan(
+      WidgetTester tester, {
+      required bool throttled,
+    }) async {
+      await tester.pumpWidget(
+        host(
+          ApScanScreen(
+            service: _service(
+              _PermissionSpy(),
+              status: LocationAuthStatus.authorized,
+              scanThrottled: throttled,
+            ),
+            grantSettleBackoff: noWait,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a fresh scan: check, one announcement per tap, no SnackBar', (
+      tester,
+    ) async {
+      await pumpScan(tester, throttled: false);
+
+      for (int tap = 1; tap <= 2; tap++) {
+        await tester.tap(find.byType(AppRefreshAction));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(announcements, hasLength(tap));
+        expect(announcements.last, 'Scan updated');
+      }
+      await tester.pump(const Duration(milliseconds: 1500));
+    });
+
+    testWidgets('a throttled scan: history glyph and the declined words', (
+      tester,
+    ) async {
+      await pumpScan(tester, throttled: true);
+
+      await tester.tap(find.byType(AppRefreshAction));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      // The body's own throttle note also uses this glyph; scope to the action.
+      expect(
+        find.descendant(
+          of: find.byType(AppRefreshAction),
+          matching: find.byIcon(Icons.history),
+        ),
+        findsOneWidget,
+      );
+      expect(announcements, <String>[
+        'Fresh scan declined: showing the last scan',
+      ]);
+      await tester.pump(const Duration(milliseconds: 1500));
+    });
   });
 }
