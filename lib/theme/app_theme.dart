@@ -534,6 +534,38 @@ class AppTheme {
         ),
       ),
 
+      // Tooltips — an elevated surface with the strong border, like the
+      // popup menus, instead of Material's stock gray chip.
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: c.surface2,
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          border: Border.all(color: c.borderStrong),
+        ),
+        textStyle: textTheme.labelMedium?.copyWith(color: c.textPrimary),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.rowPadding,
+          vertical: AppSpacing.xs,
+        ),
+      ),
+
+      // SnackBars — §8.16 keeps them off routine confirmations; where one
+      // remains (a failure the user must hear about), it floats on surface2 in
+      // house colors instead of Material's inverse slab.
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: c.surface2,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: c.textPrimary),
+        actionTextColor: c.textAccent,
+        behavior: SnackBarBehavior.floating,
+        elevation: light ? 3 : 0,
+        insetPadding: const EdgeInsets.all(AppSpacing.sm),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          // §8.20: light stands off by shadow and a hairline; dark by its edge.
+          side: BorderSide(color: light ? c.border : c.borderStrong),
+        ),
+      ),
+
       visualDensity: VisualDensity.standard,
     );
   }
