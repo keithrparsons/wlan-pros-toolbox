@@ -10,6 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/screens/tools/network/my_current_location_screen.dart';
 import 'package:wlan_pros_toolbox/services/location/device_location.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_inline_error.dart';
+
+import '../../../support/announcements.dart';
+import '../../../support/url_launch.dart';
 
 class _FakeLocation implements DeviceLocationService {
   _FakeLocation({
@@ -110,28 +114,64 @@ void main() {
     expect(find.textContaining('Open Location Code'), findsOneWidget);
   });
 
-  testWidgets('Update gives visible feedback: SnackBar + Last updated stamp',
-      (tester) async {
+  testWidgets('Update gives visible feedback: a Last updated live-region stamp '
+      'and no second announcement, no SnackBar', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    final List<String> announcements = recordAnnouncements();
     final _FakeLocation loc = _FakeLocation(
       permission: LocationPermissionState.granted,
       result: const LocationSuccess(_gpsFix),
     );
     await _pump(tester, loc);
 
-    // The auto-open read stamps a "Last updated" line, but does not raise the
-    // confirmation SnackBar (that is reserved for a user-initiated Update).
+    // The auto-open read stamps a "Last updated" line, but stays silent (it
+    // would be noise on a screen the user just opened).
     expect(find.textContaining('Last updated'), findsOneWidget);
-    expect(find.text('Location updated'), findsNothing);
+    expect(announcements, isEmpty);
 
-    final int readsBeforeUpdate = loc.reads;
-    await tester.tap(find.text('Update'));
-    await tester.pump(); // start the async read (loading state)
-    await tester.pumpAndSettle(); // settle the read + SnackBar entrance
+    for (int tap = 1; tap <= 2; tap++) {
+      final int readsBeforeUpdate = loc.reads;
+      await tester.tap(find.text('Update'));
+      await tester.pump(); // start the async read (loading state)
+      await tester.pumpAndSettle(); // settle the read
 
-    expect(loc.reads, greaterThan(readsBeforeUpdate)); // Update re-read
-    // Visible confirmation: the SnackBar AND the timestamp line.
-    expect(find.text('Location updated'), findsOneWidget);
-    expect(find.textContaining('Last updated'), findsOneWidget);
+      expect(loc.reads, greaterThan(readsBeforeUpdate)); // Update re-read
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.textContaining('Last updated'), findsOneWidget);
+      // The stamp's liveRegion is the one spoken path; an added announcement
+      // would make a screen reader say it twice.
+      expect(announcements, isEmpty, reason: 'tap $tap');
+    }
+    expect(
+      tester.getSemantics(find.textContaining('Last updated')),
+      isSemantics(isLiveRegion: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a maps app that will not open shows an inline card, announced '
+      'once per failure, no SnackBar', (tester) async {
+    final List<String> announcements = recordAnnouncements();
+    failUrlLaunches();
+    await _pump(
+      tester,
+      _FakeLocation(
+        permission: LocationPermissionState.granted,
+        result: const LocationSuccess(_gpsFix),
+      ),
+    );
+
+    for (int tap = 1; tap <= 2; tap++) {
+      await tester.ensureVisible(find.text('Apple Maps'));
+      await tester.tap(find.text('Apple Maps'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(AppInlineError), findsOneWidget);
+      expect(find.text('Could not open a maps app.'), findsOneWidget);
+      expect(announcements, hasLength(tap));
+      expect(announcements.last, 'Could not open a maps app');
+    }
   });
 
   testWidgets('an IP-approximate fix is labeled honestly (not GPS)',

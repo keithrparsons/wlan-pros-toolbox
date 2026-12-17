@@ -32,6 +32,7 @@
 // primary targets — the iOS-only Shortcuts bridge cannot serve macOS).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/app_version.dart';
@@ -42,6 +43,7 @@ import '../services/network/wifi_info_adapter.dart';
 import '../theme/app_color_scheme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_copy_action.dart';
+import '../widgets/app_inline_error.dart';
 import '../widgets/appearance_control.dart';
 import '../widgets/centered_content.dart';
 import 'tools/network/install_shortcut_sheet.dart';
@@ -745,9 +747,9 @@ class _SectionLink {
 
 /// A TextButton that opens an external URL via url_launcher. Inherits the §8.3
 /// focus ring and lime foreground from the app's textButtonTheme; shows an
-/// honest SnackBar if the platform cannot open the link (GL-005: never claim a
-/// success that didn't happen).
-class _ExternalLinkButton extends StatelessWidget {
+/// honest error card under the link if the platform cannot open it (GL-005:
+/// never claim a success that didn't happen).
+class _ExternalLinkButton extends StatefulWidget {
   const _ExternalLinkButton({
     required this.label,
     required this.url,
@@ -758,18 +760,35 @@ class _ExternalLinkButton extends StatelessWidget {
   final String url;
   final String? leadIn;
 
-  Future<void> _open(BuildContext context) async {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final Uri uri = Uri.parse(url);
+  @override
+  State<_ExternalLinkButton> createState() => _ExternalLinkButtonState();
+}
+
+class _ExternalLinkButtonState extends State<_ExternalLinkButton> {
+  // Cleared by the next tap on this link.
+  String? _failure;
+
+  Future<void> _open() async {
+    setState(() => _failure = null);
     bool ok = false;
     try {
-      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      ok = await launchUrl(
+        Uri.parse(widget.url),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {
       ok = false;
     }
-    if (!ok) {
-      messenger.showSnackBar(SnackBar(content: Text('Could not open $url')));
-    }
+    if (ok || !mounted) return;
+    setState(
+      () => _failure =
+          'Could not open the browser. The link is ${widget.url}',
+    );
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Could not open the browser',
+      TextDirection.ltr,
+    );
   }
 
   @override
@@ -779,9 +798,9 @@ class _ExternalLinkButton extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (leadIn != null) ...<Widget>[
+        if (widget.leadIn != null) ...<Widget>[
           Text(
-            leadIn!,
+            widget.leadIn!,
             style: text.bodyLarge?.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -789,11 +808,15 @@ class _ExternalLinkButton extends StatelessWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => _open(context),
+            onPressed: _open,
             icon: const Icon(Icons.open_in_new, size: 20),
-            label: Text(label),
+            label: Text(widget.label),
           ),
         ),
+        if (_failure != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          AppInlineError(message: _failure!),
+        ],
       ],
     );
   }

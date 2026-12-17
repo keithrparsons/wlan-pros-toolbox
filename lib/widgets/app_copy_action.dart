@@ -132,6 +132,9 @@ class _AppCopyActionState extends State<AppCopyAction> {
       button: true,
       enabled: enabled,
       label: label,
+      // ExcludeSemantics drops the IconButton's own tap action, so the node
+      // carries it: a TalkBack double-tap is a semantics tap, not a touch.
+      onTap: enabled ? _handleTap : null,
       // excludeSemantics keeps the inner Icon/IconButton out of the tree — the
       // parent Semantics owns the single labelled, button role.
       child: ExcludeSemantics(

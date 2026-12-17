@@ -73,6 +73,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../services/network/ap_scan_service.dart';
 import '../../../services/network/wifi_info_service.dart'
@@ -82,6 +83,8 @@ import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_inline_error.dart';
+import '../../../widgets/app_refresh_action.dart';
 import '../../../widgets/app_select.dart';
 import '../labeled_field.dart';
 
@@ -165,6 +168,10 @@ class _ApScanScreenState extends State<ApScanScreen> {
   /// Where the screen is in the grant handshake. See [_GrantPhase].
   _GrantPhase _grantPhase = _GrantPhase.none;
 
+  /// Why Open Settings failed, shown in the Location card beside the button.
+  /// Cleared on the next attempt and when the card leaves the screen.
+  String? _settingsFailure;
+
   /// Pi-path only: the Pi's scan-capable radios. Empty off the Pi (native /
   /// Netlify) or when the Pi reports fewer than two, so the picker never shows.
   List<PiScanInterface> _scanInterfaces = const <PiScanInterface>[];
@@ -203,15 +210,27 @@ class _ApScanScreenState extends State<ApScanScreen> {
   }
 
   Future<void> _initialLoad() async {
-    await _runScan(fresh: false, manual: false);
+    await _runScan(fresh: false);
     if (!mounted) return;
-    await _runScan(fresh: true, manual: false);
+    await _runScan(fresh: true);
+  }
+
+  /// The app-bar Scan: a throttled scan swaps to the history glyph so a
+  /// refresh that returns the same results is never silent.
+  Future<RefreshOutcome> _refreshScan() async {
+    await _runScan(fresh: true);
+    // A scan that could not run is not "updated"; the permission card says why.
+    if (_error != null || _snapshot?.verdict == ApScanVerdict.permissionMissing) {
+      return RefreshOutcome.failed;
+    }
+    return _snapshot?.scanThrottled == true
+        ? RefreshOutcome.declined
+        : RefreshOutcome.updated;
   }
 
   /// Runs a scan. [fresh] requests a new scan (may be throttled); false reads
-  /// the last cached scan. [manual] confirms a user-triggered refresh with a
-  /// snackbar so a refresh that returns identical results is never silent.
-  Future<void> _runScan({required bool fresh, bool manual = false}) async {
+  /// the last cached scan.
+  Future<void> _runScan({required bool fresh}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -224,6 +243,9 @@ class _ApScanScreenState extends State<ApScanScreen> {
       setState(() {
         _snapshot = snap;
         _loading = false;
+        if (snap.verdict != ApScanVerdict.permissionMissing) {
+          _settingsFailure = null;
+        }
       });
       // The gate card is about to render, and WHICH card it renders depends on
       // the tri-state, not on the boolean inside the snapshot. Read it here so
@@ -231,14 +253,6 @@ class _ApScanScreenState extends State<ApScanScreen> {
       if (snap.verdict == ApScanVerdict.permissionMissing) {
         await _refreshLocationStatus();
         if (!mounted) return;
-      }
-      if (manual && mounted) {
-        final String msg = snap.scanThrottled
-            ? 'Fresh scan declined: showing the last scan'
-            : 'Scan updated';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
-        );
       }
     } on ApScanUnavailable catch (e) {
       if (!mounted) return;
@@ -346,6 +360,7 @@ class _ApScanScreenState extends State<ApScanScreen> {
   /// The fallback is the manual route, named step by step, because a user who
   /// cannot be taken to the pane still needs to reach it.
   Future<void> _openLocationSettings() async {
+    setState(() => _settingsFailure = null);
     final bool opened = await _service.openLocationSettings();
     if (!mounted || opened) return;
     final String manualPath;
@@ -362,11 +377,13 @@ class _ApScanScreenState extends State<ApScanScreen> {
         manualPath =
             'Open your system settings and allow Location for this app.';
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Could not open the settings page. $manualPath'),
-        duration: const Duration(seconds: 6),
-      ),
+    setState(
+      () => _settingsFailure = 'Could not open the settings page. $manualPath',
+    );
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Could not open the settings page',
+      TextDirection.ltr,
     );
   }
 
@@ -386,34 +403,14 @@ class _ApScanScreenState extends State<ApScanScreen> {
     if (!_service.isSupportedPlatform) return const <Widget>[];
     return <Widget>[
       AppCopyAction(textBuilder: _buildCopyText),
-      _loading
-          ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Center(
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.colors.textAccent,
-                  ),
-                ),
-              ),
-            )
-          : Semantics(
-              button: true,
-              // This branch renders only when not already scanning, so the
-              // scan action is always available; `onPressed` is never null.
-              // Without this the node leaves isEnabled unset, which AT
-              // announces as a DISABLED button (see 68d9b93).
-              enabled: true,
-              label: 'Scan for nearby access points',
-              child: IconButton(
-                icon: const Icon(Icons.refresh),
-                tooltip: 'Scan',
-                onPressed: () => _runScan(fresh: true, manual: true),
-              ),
-            ),
+      AppRefreshAction(
+        loading: _loading,
+        idleLabel: 'Scan for nearby access points',
+        updatedLabel: 'Scan updated',
+        declinedLabel: 'Fresh scan declined: showing the last scan',
+        failedLabel: 'The scan did not run',
+        onRefresh: _refreshScan,
+      ),
     ];
   }
 
@@ -509,6 +506,7 @@ class _ApScanScreenState extends State<ApScanScreen> {
             platformName: _service.platformName,
             onGrant: _loading ? null : _grantLocation,
             onOpenSettings: _openLocationSettings,
+            settingsFailure: _settingsFailure,
           ),
         );
         return children;
@@ -1077,6 +1075,7 @@ class _LocationCard extends StatelessWidget {
     required this.platformName,
     required this.onGrant,
     required this.onOpenSettings,
+    required this.settingsFailure,
   });
 
   /// The tri-state authorization. THE load-bearing input: it decides whether an
@@ -1091,6 +1090,9 @@ class _LocationCard extends StatelessWidget {
   final String? platformName;
   final VoidCallback? onGrant;
   final VoidCallback? onOpenSettings;
+
+  /// Set when Open Settings could not open the pane; shown under the buttons.
+  final String? settingsFailure;
 
   /// Whether the OS can still surface an in-app prompt. `notDetermined` is the
   /// ONLY state where it can: once the user (or an MDM/parental restriction)
@@ -1237,6 +1239,10 @@ class _LocationCard extends StatelessWidget {
                   ),
               ],
             ),
+          ],
+          if (settingsFailure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            AppInlineError(message: settingsFailure!),
           ],
           // A grant in flight is progress, not a dead card: the spinner is the
           // visible counterpart to the copy above, so the settling window reads

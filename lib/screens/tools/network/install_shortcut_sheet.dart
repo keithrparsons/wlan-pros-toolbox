@@ -19,10 +19,12 @@
 // macOS reads CoreWLAN natively and never presents this sheet.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../services/network/wifi_live_shortcuts_config.dart';
 import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
+import '../../../widgets/app_inline_error.dart';
 import 'setup_live_wifi_icon.dart';
 
 /// Opens an external URL (the iCloud Shortcut link). Both [WiFiDetailsBridge]
@@ -136,13 +138,28 @@ class _InstallShortcutSheetState extends State<InstallShortcutSheet> {
     }
   }
 
+  /// Why the last link tap failed; cleared by the next tap on either link.
+  String? _linkFailure;
+
   Future<void> _openLink(String url, String failureMessage) async {
-    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _linkFailure = null);
     final bool ok = await widget.openUrl(url);
-    if (!ok) {
-      messenger.showSnackBar(SnackBar(content: Text(failureMessage)));
-    }
+    if (ok || !mounted) return;
+    setState(() => _linkFailure = failureMessage);
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      failureMessage,
+      TextDirection.ltr,
+    );
   }
+
+  /// The failure card, placed right under the link button that was tapped.
+  List<Widget> _failureCard() => <Widget>[
+    if (_linkFailure != null) ...<Widget>[
+      const SizedBox(height: AppSpacing.xs),
+      AppInlineError(message: _linkFailure!),
+    ],
+  ];
 
   /// Opens the companion-Shortcut iCloud link AND marks setup initiated, so the
   /// live tools switch to the priming step ("tap Get reading to finish") when the
@@ -233,12 +250,14 @@ class _InstallShortcutSheetState extends State<InstallShortcutSheet> {
             icon: const SetupLiveWifiIcon(),
             label: const Text('Add the Shortcut again'),
           ),
+          ..._failureCard(),
         ] else ...<Widget>[
           FilledButton.icon(
             onPressed: isPlaceholder ? null : _addShortcut,
             icon: const SetupLiveWifiIcon(),
             label: const Text('Add the Shortcut'),
           ),
+          ..._failureCard(),
           if (isPlaceholder) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -290,6 +309,7 @@ class _InstallShortcutSheetState extends State<InstallShortcutSheet> {
           icon: const Icon(Icons.ios_share),
           label: const Text('Get Shortcuts from the App Store'),
         ),
+        ..._failureCard(),
         const SizedBox(height: AppSpacing.xs),
         OutlinedButton(
           onPressed: () async {
@@ -297,7 +317,13 @@ class _InstallShortcutSheetState extends State<InstallShortcutSheet> {
             final bool present =
                 await (widget.isShortcutsAppInstalled?.call() ??
                     Future<bool>.value(true));
-            if (mounted) setState(() => _shortcutsAppPresent = present);
+            // The App Store failure belongs to a button this switch removes.
+            if (mounted) {
+              setState(() {
+                _shortcutsAppPresent = present;
+                _linkFailure = null;
+              });
+            }
           },
           child: const Text("I've installed Shortcuts"),
         ),

@@ -16,7 +16,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 
 import '../../../data/tool_assets.dart';
 import '../../../services/network/ip_geo_service.dart';
@@ -28,6 +27,7 @@ import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_copy_button.dart';
 import '../../../widgets/tool_help_footer.dart';
 import '../concept_graphic_band.dart';
 import '../labeled_field.dart';
@@ -117,21 +117,6 @@ class _IpGeoScreenState extends State<IpGeoScreen> {
     } on PiBackendException catch (e) {
       return IpGeoResult.failure(query: query, message: e.message);
     }
-  }
-
-  Future<void> _copy(String value, String label) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text('$label copied')));
-    // SnackBars are not reliably announced by screen readers; send an explicit
-    // polite announcement so VoiceOver/TalkBack confirm the copy. (Vera MEDIUM-2.)
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      '$label copied',
-      TextDirection.ltr,
-    );
   }
 
   @override
@@ -411,19 +396,21 @@ class _IpGeoScreenState extends State<IpGeoScreen> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _copy(coords, 'Coordinates'),
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copy lat,long'),
+                child: AppCopyButton(
+                  text: coords,
+                  label: 'Copy lat,long',
+                  icon: Icons.copy,
+                  copiedAnnouncement: 'Coordinates copied',
                 ),
               ),
               if (url != null) ...[
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _copy(url, 'Map link'),
-                    icon: const Icon(Icons.link, size: 18),
-                    label: const Text('Copy map link'),
+                  child: AppCopyButton(
+                    text: url,
+                    label: 'Copy map link',
+                    icon: Icons.link,
+                    copiedAnnouncement: 'Map link copied',
                   ),
                 ),
               ],

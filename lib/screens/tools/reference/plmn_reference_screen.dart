@@ -31,6 +31,7 @@ import '../../../theme/app_typography.dart';
 import '../../../widgets/app_copy_action.dart';
 import '../../../widgets/tool_help_footer.dart';
 import 'reference_row_semantics.dart';
+import '../../../widgets/find_shortcut.dart';
 
 /// Asset path for the bundled US PLMN table. Overridable in tests so a fixture
 /// string can stand in for the bundled asset.
@@ -279,20 +280,23 @@ class _SearchField extends StatelessWidget {
     return Semantics(
       textField: true,
       label: 'Search PLMN codes by MCC, MNC, PLMN ID, or carrier name',
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        autocorrect: false,
-        enableSuggestions: false,
-        // 16px field text dodges iOS Safari auto-zoom (§8.4).
-        style: Theme.of(
-          context,
-        ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
-        cursorColor: colors.textAccent,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          prefixIcon: Icon(Icons.search, color: colors.textTertiary),
-          hintText: 'e.g. 310260, AT&T, or 030',
+      child: FindTarget(
+        builder: (BuildContext context, FocusNode focusNode) => TextField(
+          focusNode: focusNode,
+          controller: controller,
+          onChanged: onChanged,
+          autocorrect: false,
+          enableSuggestions: false,
+          // 16px field text dodges iOS Safari auto-zoom (§8.4).
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
+          cursorColor: colors.textAccent,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: Icon(Icons.search, color: colors.textTertiary),
+            hintText: 'e.g. 310260, AT&T, or 030',
+          ),
         ),
       ),
     );

@@ -601,9 +601,11 @@ void main() {
       id: 'play-phone-6-tool-catalog',
       build: () => const HomeScreen(),
       drive: (t) async {
+        // 415 = the old 360 plus the search field that moved under the hero
+        // on 13 SEP, so the grid starts at a card edge, not mid-card.
         await t.drag(
           find.byType(CustomScrollView).first,
-          const Offset(0, -360),
+          const Offset(0, -415),
         );
         await t.pumpAndSettle();
       },

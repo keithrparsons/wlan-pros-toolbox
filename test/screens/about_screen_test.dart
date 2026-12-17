@@ -23,6 +23,10 @@ import 'package:wlan_pros_toolbox/data/app_version.dart';
 import 'package:wlan_pros_toolbox/router/app_router.dart';
 import 'package:wlan_pros_toolbox/screens/about_screen.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_inline_error.dart';
+
+import '../support/announcements.dart';
+import '../support/url_launch.dart';
 
 /// A deterministic build identity used across the runtime-version tests. The
 /// buildNumber mimics the CFBundleVersion timestamp ship_ios.sh injects.
@@ -132,6 +136,28 @@ void main() {
     expect(find.text('Contact and feedback'), findsOneWidget);
     // "Send feedback" appears in both Help (item 6) and Version (item 8).
     expect(find.text('Send feedback'), findsNWidgets(2));
+  });
+
+  testWidgets('a link that will not open shows an inline card with the URL, '
+      'announced once per failure, no SnackBar', (tester) async {
+    final List<String> announcements = recordAnnouncements();
+    failUrlLaunches();
+    await _pumpAboutTall(tester);
+
+    for (int tap = 1; tap <= 2; tap++) {
+      await tester.tap(find.text('Send feedback').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      // Only the tapped link shows the card.
+      expect(find.byType(AppInlineError), findsOneWidget);
+      expect(
+        find.textContaining('Could not open the browser. The link is '),
+        findsOneWidget,
+      );
+      expect(announcements, hasLength(tap));
+      expect(announcements.last, 'Could not open the browser');
+    }
   });
 
   testWidgets('Dark mode: the bare white lockup, no white plate behind it', (

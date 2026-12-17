@@ -11,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wlan_pros_toolbox/screens/tools/network/install_shortcut_sheet.dart';
 import 'package:wlan_pros_toolbox/services/network/wifi_live_shortcuts_config.dart';
 import 'package:wlan_pros_toolbox/theme/app_theme.dart';
+import 'package:wlan_pros_toolbox/widgets/app_inline_error.dart';
+
+import '../../../support/announcements.dart';
 
 void main() {
   Widget host(Widget child) => MaterialApp(theme: AppTheme.dark(), home: child);
@@ -125,6 +128,83 @@ void main() {
     await tester.tap(find.text('Get Shortcuts from the App Store'));
     await tester.pumpAndSettle();
     expect(openedUrl, WifiLiveShortcutsConfig.kShortcutsAppStoreUrl);
+  });
+
+  testWidgets('a Shortcut link that will not open shows a card, announced once '
+      'per failure, cleared by the next attempt, no SnackBar', (tester) async {
+    final List<String> announcements = recordAnnouncements();
+    bool opens = false;
+    await tester.pumpWidget(host(
+      InstallShortcutSheet(
+        openUrl: (String _) async => opens,
+        onInstalled: () async {},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add the Shortcut'));
+    await tester.pumpAndSettle();
+    // The first tap flips the button to "Add the Shortcut again".
+    await tester.tap(find.text('Add the Shortcut again'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(AppInlineError), findsOneWidget);
+    expect(find.text('Could not open the Shortcut link.'), findsOneWidget);
+    expect(announcements, <String>[
+      'Could not open the Shortcut link.',
+      'Could not open the Shortcut link.',
+    ]);
+
+    opens = true;
+    await tester.tap(find.text('Add the Shortcut again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppInlineError), findsNothing);
+    expect(announcements, hasLength(2));
+  });
+
+  testWidgets('an App Store link that will not open shows a card', (
+    tester,
+  ) async {
+    final List<String> announcements = recordAnnouncements();
+    await tester.pumpWidget(host(
+      InstallShortcutSheet(
+        openUrl: (String _) async => false,
+        onInstalled: () async {},
+        isShortcutsAppInstalled: () async => false,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get Shortcuts from the App Store'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Could not open the App Store.'), findsOneWidget);
+    expect(announcements, <String>['Could not open the App Store.']);
+  });
+
+  testWidgets("an App Store failure does not follow \"I've installed Shortcuts\"",
+      (tester) async {
+    bool installed = false;
+    await tester.pumpWidget(host(
+      InstallShortcutSheet(
+        openUrl: (String _) async => false,
+        onInstalled: () async {},
+        isShortcutsAppInstalled: () async => installed,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get Shortcuts from the App Store'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not open the App Store.'), findsOneWidget);
+
+    installed = true;
+    await tester.tap(find.text("I've installed Shortcuts"));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add the Shortcut'), findsOneWidget);
+    expect(find.byType(AppInlineError), findsNothing);
   });
 
   testWidgets('present Shortcuts app shows the normal companion-Shortcut flow',

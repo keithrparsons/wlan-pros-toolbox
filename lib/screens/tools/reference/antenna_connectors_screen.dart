@@ -62,6 +62,7 @@ import '../../../widgets/app_copy_action.dart';
 import '../../../widgets/horizontal_scroll_table.dart';
 import '../../../widgets/tool_help_footer.dart';
 import 'reference_row_semantics.dart';
+import '../../../widgets/find_shortcut.dart';
 
 /// Asset path for the bundled Antenna Connectors reference. Overridable in tests
 /// so a fixture string can stand in for the bundled asset.
@@ -398,20 +399,23 @@ class _SearchField extends StatelessWidget {
     return Semantics(
       textField: true,
       label: 'Search antenna connectors by name, vendor, coupling, or notes',
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        autocorrect: false,
-        enableSuggestions: false,
-        // 16px field text dodges iOS Safari auto-zoom (§8.4).
-        style: Theme.of(
-          context,
-        ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
-        cursorColor: colors.textAccent,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          prefixIcon: Icon(Icons.search, color: colors.textTertiary),
-          hintText: 'Search connectors…',
+      child: FindTarget(
+        builder: (BuildContext context, FocusNode focusNode) => TextField(
+          focusNode: focusNode,
+          controller: controller,
+          onChanged: onChanged,
+          autocorrect: false,
+          enableSuggestions: false,
+          // 16px field text dodges iOS Safari auto-zoom (§8.4).
+          style: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
+          cursorColor: colors.textAccent,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: Icon(Icons.search, color: colors.textTertiary),
+            hintText: 'Search connectors…',
+          ),
         ),
       ),
     );

@@ -30,6 +30,7 @@
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/open_location_code.dart';
@@ -37,6 +38,7 @@ import '../../../services/location/device_location.dart';
 import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_inline_error.dart';
 import '../../../widgets/tool_help_footer.dart';
 import 'value_row.dart';
 
@@ -62,12 +64,14 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
   bool _locating = false;
   String? _error;
 
+  // Shown under the maps buttons; cleared by the next maps tap.
+  String? _mapsFailure;
+
   // BF (beta): the Update button gave no visible sign anything happened. We now
   // stamp the wall-clock time of every successful fix and render it as a
-  // "Last updated HH:MM:SS" line that visibly changes on each read, and — for a
-  // user-initiated Update — also surface a transient "Location updated"
-  // SnackBar. Auto-open reads do not raise the SnackBar (it would be noise on a
-  // screen the user just opened); they still stamp the timestamp.
+  // "Last updated HH:MM:SS" line that visibly changes on each read. The stamp
+  // is a liveRegion, so it is the one spoken confirmation; announcing as well
+  // would be heard twice.
   DateTime? _lastUpdated;
 
   @override
@@ -80,7 +84,7 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
 
   // ─── Read one fix ──────────────────────────────────────────────────────────
 
-  Future<void> _read({bool userInitiated = false}) async {
+  Future<void> _read() async {
     setState(() {
       _locating = true;
       _error = null;
@@ -102,12 +106,6 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
           _locating = false;
           _lastUpdated = DateTime.now();
         });
-        // Beta fix: a user-initiated Update gets an explicit confirmation.
-        if (userInitiated) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Location updated')));
-        }
       case LocationNeedsPermission():
         setState(() {
           _permission = LocationPermissionState.needsPermission;
@@ -180,6 +178,7 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
   }
 
   Future<void> _launch(Uri uri) async {
+    setState(() => _mapsFailure = null);
     bool ok;
     try {
       ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -187,9 +186,12 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
       ok = false;
     }
     if (ok || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Could not open a maps app.')));
+    setState(() => _mapsFailure = 'Could not open a maps app.');
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Could not open a maps app',
+      TextDirection.ltr,
+    );
   }
 
   /// §8.16 copy payload — the full readout as labeled text, or null when there is
@@ -321,9 +323,10 @@ class _MyCurrentLocationScreenState extends State<MyCurrentLocationScreen> {
         accuracy: _formatAccuracy(fix),
         locating: _locating,
         lastUpdated: _lastUpdated,
-        onUpdate: () => _read(userInitiated: true),
+        onUpdate: _read,
         onAppleMaps: _openAppleMaps,
         onGoogleMaps: _openGoogleMaps,
+        mapsFailure: _mapsFailure,
       );
     }
     // Granted + enabled but no fix (or an unexpected read failure).
@@ -401,6 +404,7 @@ class _ResultCard extends StatelessWidget {
     required this.onUpdate,
     required this.onAppleMaps,
     required this.onGoogleMaps,
+    required this.mapsFailure,
   });
 
   final LocationFix fix;
@@ -416,6 +420,7 @@ class _ResultCard extends StatelessWidget {
   final VoidCallback onUpdate;
   final VoidCallback onAppleMaps;
   final VoidCallback onGoogleMaps;
+  final String? mapsFailure;
 
   /// Local wall-clock as a zero-padded HH:MM:SS string (24-hour). No locale or
   /// intl dependency — this is a plain confirmation stamp, not a formatted date.
@@ -514,6 +519,10 @@ class _ResultCard extends StatelessWidget {
               ),
             ],
           ),
+          if (mapsFailure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            AppInlineError(message: mapsFailure!),
+          ],
           const SizedBox(height: AppSpacing.xs),
           Text(
             'WGS-84 decimal degrees. Negative latitude is south; negative '

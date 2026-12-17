@@ -10,6 +10,7 @@
 //     focusable, Semantics keeps the idle label with the disabled flag;
 //   - Semantics: idle label is "Copy results", button role exposed.
 
+import '../support/semantics_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -94,7 +95,9 @@ void main() {
         expect(node.label, 'Results copied');
 
         // After the 1.5s window it reverts to the idle glyph + label.
-        await tester.pump(const Duration(milliseconds: 1500)); // fire revert timer
+        await tester.pump(
+          const Duration(milliseconds: 1500),
+        ); // fire revert timer
         await tester.pumpAndSettle(); // complete the cross-fade out
         expect(find.byIcon(Icons.copy_outlined), findsOneWidget);
         expect(find.byIcon(Icons.check), findsNothing);
@@ -134,6 +137,18 @@ void main() {
       );
 
       handle.dispose();
+    });
+
+    testWidgets('a screen reader double-tap copies', (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await _pump(tester, textBuilder: () => 'payload');
+
+      semanticsTap(tester, find.byType(AppCopyAction));
+      await tester.pump();
+
+      expect(clipboardWrites, <String>['payload']);
+      handle.dispose();
+      await tester.pump(const Duration(milliseconds: 1500));
     });
 
     testWidgets('exposes the button role via Semantics', (tester) async {

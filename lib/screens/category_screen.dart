@@ -37,6 +37,7 @@ import '../widgets/section_header.dart';
 import '../widgets/tool_row.dart';
 import 'tools/network/install_shortcut_sheet.dart';
 import 'tools/network/live_setup_card.dart';
+import '../widgets/find_shortcut.dart';
 
 // Ordering moved to lib/data/tool_ordering.dart (to break a screen↔data import
 // cycle with tool_subgroups). Re-exported here so existing importers
@@ -556,18 +557,21 @@ class _InCategorySearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColorScheme colors = context.colors;
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      // 16px field text dodges iOS Safari auto-zoom (§8.4).
-      style: Theme.of(
-        context,
-      ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
-      decoration: InputDecoration(
-        prefixIcon: Icon(Icons.search, color: colors.textTertiary),
-        hintText: hint,
+    return FindTarget(
+      builder: (BuildContext context, FocusNode focusNode) => TextField(
+        focusNode: focusNode,
+        controller: controller,
+        onChanged: onChanged,
+        // 16px field text dodges iOS Safari auto-zoom (§8.4).
+        style: Theme.of(
+          context,
+        ).textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
+        decoration: InputDecoration(
+          prefixIcon: Icon(Icons.search, color: colors.textTertiary),
+          hintText: hint,
+        ),
+        textInputAction: TextInputAction.search,
       ),
-      textInputAction: TextInputAction.search,
     );
   }
 }

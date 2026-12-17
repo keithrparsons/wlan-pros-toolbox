@@ -41,6 +41,7 @@
 // the readout uses Roboto Mono per §8.5 (NOT DM Mono).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -51,6 +52,8 @@ import '../../../theme/app_tokens.dart';
 import '../../../theme/app_typography.dart';
 import '../../../utils/decimal_input.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_copy_button.dart';
+import '../../../widgets/app_inline_error.dart';
 import '../../../widgets/location_map.dart';
 import '../../../widgets/tool_help_footer.dart';
 import '../concept_graphic_band.dart';
@@ -170,6 +173,9 @@ class _LatLongScreenState extends State<LatLongScreen> {
   // An honest, human reason when a read failed (no fix / blocked). Cleared on a
   // successful read. Never a stale coordinate.
   String? _locationError;
+
+  // Shown under the maps buttons; cleared by the next maps tap.
+  String? _mapsFailure;
 
   // True once the device's Location Services master switch is reported off, so
   // the card words its deep-link toward Settings rather than an in-app prompt.
@@ -350,23 +356,17 @@ class _LatLongScreenState extends State<LatLongScreen> {
     );
   }
 
-  /// Copies a shareable Google Maps link to the clipboard (works in any
-  /// browser, on any platform, for the person you send it to).
-  Future<void> _copyMapLink() async {
-    final c = _mapCoords();
-    if (c == null) return;
+  /// A shareable Google Maps link (works in any browser, on any platform, for
+  /// the person you send it to).
+  static String _mapLink(({double lat, double lon}) c) {
     final String q = '${c.lat.toStringAsFixed(6)},${c.lon.toStringAsFixed(6)}';
-    final String link = 'https://www.google.com/maps/search/?api=1&query=$q';
-    await Clipboard.setData(ClipboardData(text: link));
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Map link copied')));
+    return 'https://www.google.com/maps/search/?api=1&query=$q';
   }
 
   /// Shared launcher with an honest failure path: if no app/browser can open
   /// the URL, tell the user rather than failing silently.
   Future<void> _launch(Uri uri) async {
+    setState(() => _mapsFailure = null);
     bool ok;
     try {
       ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -374,9 +374,12 @@ class _LatLongScreenState extends State<LatLongScreen> {
       ok = false;
     }
     if (ok || !mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Could not open a maps app.')));
+    setState(() => _mapsFailure = 'Could not open a maps app.');
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Could not open a maps app',
+      TextDirection.ltr,
+    );
   }
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
@@ -513,7 +516,7 @@ class _LatLongScreenState extends State<LatLongScreen> {
                         const SizedBox(height: AppSpacing.md),
                         _mapCard(text, c),
                         const SizedBox(height: AppSpacing.md),
-                        _mapActionsCard(text),
+                        _mapActionsCard(text, c),
                       ],
                       const SizedBox(height: AppSpacing.md),
                       _formatCard(text, mono),
@@ -903,7 +906,7 @@ class _LatLongScreenState extends State<LatLongScreen> {
   // (OutlinedButton, not the lime primary which the location card owns):
   // open the point in Apple Maps, open it in Google Maps, or copy a shareable
   // map link. Wrap so the row reflows on a narrow phone width.
-  Widget _mapActionsCard(TextTheme text) {
+  Widget _mapActionsCard(TextTheme text, ({double lat, double lon}) coords) {
     final AppColorScheme colors = context.colors;
     return Container(
       decoration: BoxDecoration(
@@ -945,17 +948,18 @@ class _LatLongScreenState extends State<LatLongScreen> {
                   label: const Text('Google Maps'),
                 ),
               ),
-              Semantics(
-                button: true,
+              AppCopyButton(
+                text: _mapLink(coords),
                 label: 'Copy map link',
-                child: OutlinedButton.icon(
-                  onPressed: _copyMapLink,
-                  icon: const Icon(Icons.link, size: 18),
-                  label: const Text('Copy map link'),
-                ),
+                icon: Icons.link,
+                copiedAnnouncement: 'Map link copied',
               ),
             ],
           ),
+          if (_mapsFailure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            AppInlineError(message: _mapsFailure!),
+          ],
         ],
       ),
     );

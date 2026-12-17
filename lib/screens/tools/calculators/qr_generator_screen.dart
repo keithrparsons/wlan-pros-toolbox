@@ -39,6 +39,7 @@ import '../../../data/wifi_qr.dart';
 import '../../../theme/app_color_scheme.dart';
 import '../../../theme/app_tokens.dart';
 import '../../../widgets/app_copy_action.dart';
+import '../../../widgets/app_inline_error.dart';
 import '../../../widgets/app_select.dart';
 import '../../../widgets/app_toggle.dart';
 import '../../../widgets/tool_help_footer.dart';
@@ -98,6 +99,9 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
 
   bool _sharing = false;
 
+  // Shown under Share / Save; cleared by the next share attempt or an edit.
+  String? _shareFailure;
+
   @override
   void initState() {
     super.initState();
@@ -118,7 +122,8 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
     super.dispose();
   }
 
-  void _onInputChanged() => setState(() {});
+  // A failure belongs to the code it was raised for, so editing drops it.
+  void _onInputChanged() => setState(() => _shareFailure = null);
 
   // ─── Encoded payload ────────────────────────────────────────────────────────
 
@@ -153,16 +158,19 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
 
   Future<void> _share() async {
     if (!_hasData || _sharing) return;
-    setState(() => _sharing = true);
+    setState(() {
+      _sharing = true;
+      _shareFailure = null;
+    });
     try {
       final Uint8List? png = await _capturePng();
       if (png == null) {
-        _showSnack('Could not render the QR image to share.');
+        _failShare('Could not render the QR image to share.');
         return;
       }
       await shareQrPng(png: png, label: _data);
     } catch (_) {
-      if (mounted) _showSnack('Sharing is unavailable on this platform.');
+      _failShare('Sharing is unavailable on this platform.');
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -181,10 +189,14 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
     return bytes?.buffer.asUint8List();
   }
 
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+  void _failShare(String message) {
+    if (!mounted) return;
+    setState(() => _shareFailure = message);
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      message,
+      TextDirection.ltr,
+    );
   }
 
   // ─── Build ────────────────────────────────────────────────────────────────
@@ -235,6 +247,10 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
                         _qrTile(),
                         const SizedBox(height: AppSpacing.md),
                         _shareButton(),
+                        if (_shareFailure != null) ...<Widget>[
+                          const SizedBox(height: AppSpacing.sm),
+                          AppInlineError(message: _shareFailure!),
+                        ],
                       ] else
                         _emptyState(text),
                       ToolHelpFooter(toolId: 'qr-generator'),

@@ -471,13 +471,7 @@ class _UserGuideEntryState extends State<_UserGuideEntry> {
           );
 
     final List<BoxShadow>? shadow = (colors.isLight && !_focused)
-        ? const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x14000000), // rgba(0,0,0,0.08)
-              offset: Offset(0, 2),
-              blurRadius: 8,
-            ),
-          ]
+        ? AppShadow.surface2Light
         : null;
 
     return Semantics(
@@ -594,13 +588,7 @@ class _BookEntryState extends State<_BookEntry> {
           );
 
     final List<BoxShadow>? shadow = (colors.isLight && !_focused)
-        ? const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x14000000), // rgba(0,0,0,0.08)
-              offset: Offset(0, 2),
-              blurRadius: 8,
-            ),
-          ]
+        ? AppShadow.surface2Light
         : null;
 
     return Semantics(
@@ -701,13 +689,7 @@ class _ConnectionHeroCard extends StatelessWidget {
     // §8.20.2 elevation: the hero sits on the gray canvas, so in light it gets a
     // resting drop shadow (white card elevated by shadow). Dark stays flat.
     final List<BoxShadow>? shadow = colors.isLight
-        ? const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x14000000), // rgba(0,0,0,0.08)
-              offset: Offset(0, 2),
-              blurRadius: 8,
-            ),
-          ]
+        ? AppShadow.surface2Light
         : null;
 
     final Widget card = Container(
@@ -887,13 +869,7 @@ class _CategoryTileState extends State<_CategoryTile> {
 
     // §8.20.2 — resting tile shadow in light (white card on gray canvas).
     final List<BoxShadow>? shadow = (colors.isLight && !_focused)
-        ? const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x14000000), // rgba(0,0,0,0.08)
-              offset: Offset(0, 2),
-              blurRadius: 8,
-            ),
-          ]
+        ? AppShadow.surface2Light
         : null;
 
     return Semantics(

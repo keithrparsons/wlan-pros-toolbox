@@ -37,6 +37,7 @@ import 'data/speedtest_logos.dart';
 import 'data/throughput_where_diagram.dart';
 import 'data/tool_assets.dart';
 import 'router/app_router.dart';
+import 'widgets/find_shortcut.dart';
 import 'services/device/fold_state.dart';
 import 'router/live_error_nav_gate.dart';
 import 'services/help/tool_help_loader.dart';
@@ -497,7 +498,12 @@ class ToolboxApp extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: child,
+            // Command-F / Control-F: the screen's own search field, else Search.
+            child: FindShortcuts(
+              onOpenSearch: () => AppRouter.navigatorKey.currentState
+                  ?.pushNamed(AppRouter.search),
+              child: child!,
+            ),
           ),
         );
       },
