@@ -99,7 +99,7 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
 
   bool _sharing = false;
 
-  // Shown under Share / Save; cleared by the next share attempt.
+  // Shown under Share / Save; cleared by the next share attempt or an edit.
   String? _shareFailure;
 
   @override
@@ -122,7 +122,8 @@ class _QrGeneratorScreenState extends State<QrGeneratorScreen> {
     super.dispose();
   }
 
-  void _onInputChanged() => setState(() {});
+  // A failure belongs to the code it was raised for, so editing drops it.
+  void _onInputChanged() => setState(() => _shareFailure = null);
 
   // ─── Encoded payload ────────────────────────────────────────────────────────
 

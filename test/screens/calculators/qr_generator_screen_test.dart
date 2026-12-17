@@ -103,6 +103,26 @@ void main() {
     }
   });
 
+  testWidgets('an old share failure does not come back after the input is '
+      'cleared and retyped', (tester) async {
+    await _pump(tester);
+    await tester.enterText(find.byType(TextField), 'https://wlanpros.com');
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Share / Save'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pump();
+    expect(find.byType(AppInlineError), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'https://wlanpros.com');
+    await tester.pump();
+
+    expect(find.byType(AppInlineError), findsNothing);
+  });
+
   testWidgets('switching to Wi-Fi mode swaps in the Wi-Fi fields',
       (tester) async {
     await _pump(tester);
